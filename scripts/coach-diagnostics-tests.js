@@ -106,7 +106,6 @@ const debtUnknown = diagnostics.analyze({
   liabilities: [{ id: 'debt-1', name: 'Préstamo' }]
 });
 assert.equal(debtUnknown.dimensions.debts.status, 'partial');
-assert.equal(debtUnknown.dimensions.debts.assessment, 'unknown');
 assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
 assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
 assert.equal(debtUnknown.dimensions.debts.assessment, 'incomplete', 'Una declaración de no tener deudas no puede ocultar obligaciones registradas.');
