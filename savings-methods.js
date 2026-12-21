@@ -26,7 +26,7 @@
 
   function integer(value, name, min) {
     const number = Number(value);
-    if (!Number.isInteger(number) || number < (min || 1)) throw new RangeError((name || 'El valor') + ' debe ser un entero válido.');
+    if (!Number.isInteger(number) || number < (min ?? 1)) throw new RangeError((name || 'El valor') + ' debe ser un entero válido.');
     return number;
   }
 
