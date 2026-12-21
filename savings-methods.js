@@ -92,7 +92,7 @@
       contribution = mode === 'ascending'
         ? initial + increment * (week - 1)
         : initial + increment * (52 - week);
-      total = money(52 * initial + increment * (52 * 53 / 2));
+      total = money(52 * initial + increment * (52 * 51 / 2));
     }
     return {
       methodId: '52-weeks',
