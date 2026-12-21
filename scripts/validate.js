@@ -149,7 +149,7 @@ for (const [pattern, message] of themeRequirements) {
 
 const coachRequirements = [
   [/function coachData\(\)/, 'index.html debe calcular los datos base del coach en una sola función.'],
-  [/MisFinanzasCoachDiagnostics\\.analyze\\(/, 'El Coach debe integrar el diagnóstico descriptivo y la evaluación de suficiencia.'],
+  [/MisFinanzasCoachDiagnostics\.analyze\(/, 'El Coach debe integrar el diagnóstico descriptivo y la evaluación de suficiencia.'],
   [/function tips\(pl,i,o\)/, 'index.html debe incluir el evaluador de reglas del coach.'],
   [/id=["']obIf["']/, 'El alta inicial debe preguntar la frecuencia de ingreso.'],
   [/id=["']pfIf["']/, 'El perfil debe permitir editar la frecuencia de ingreso.'],
