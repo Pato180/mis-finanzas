@@ -78,6 +78,17 @@ assert.equal(march.te, 0);
 assert.equal(march.ta, 0);
 assert.equal(march.fin, 185, 'Un mes sin movimientos debe conservar el saldo anterior.');
 
+const deletedGoalState = { ...state, goals: [], tx: state.tx.map(item => ({ ...item })) };
+const deletedGoalReport = runReport(deletedGoalState, sum, ymd, '2026-01');
+const deletedGoalHistory = runHistory(deletedGoalState, sum, ymd, false, '2026-01');
+assert.equal(deletedGoalReport.ta, 20, 'Eliminar una meta no debe borrar sus aportes históricos.');
+assert.equal(deletedGoalReport.free, 0, 'Los aportes de una meta eliminada no deben reclasificarse como ahorro general.');
+assert.equal(deletedGoalHistory.flat.find(item => item.t === 'Fondo de emergencia')?.t, 'Fondo de emergencia', 'El historial debe conservar el nombre original de la meta eliminada.');
+assert.equal(deletedGoalHistory.flat.find(item => item.t === 'Fondo de emergencia')?.c, 'Ahorro', 'El historial debe conservar la categoría original del aporte.');
+
+assert.match(html, /historicalGoal/, 'Editar un aporte de una meta eliminada debe conservar su vínculo histórico.');
+assert.match(html, /Meta eliminada · /, 'El editor debe identificar la meta eliminada al editar un aporte antiguo.');
+
 const all = history(true, '2026-01');
 assert.equal(all.ti, 150);
 assert.equal(all.te, 45);
