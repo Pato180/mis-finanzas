@@ -55,10 +55,17 @@
     return Math.min(100, Math.round(base + (recurringEvidence ? 5 : 0)));
   }
 
-  function evidenceSpan(items, today) {
+  function evidenceSpan(items) {
     if (!items.length) return 0;
-    const first = items.reduce((min, item) => item.date < min ? item.date : min, today);
-    return dateDiff(first, today) + 1;
+    const first = items.reduce((min, item) => item.date < min ? item.date : min, items[0].date);
+    const last = items.reduce((max, item) => item.date > max ? item.date : max, items[0].date);
+    return dateDiff(first, last) + 1;
+  }
+
+  function daysSinceLatest(items, today) {
+    if (!items.length) return Infinity;
+    const latest = items.reduce((max, item) => item.date > max ? item.date : max, items[0].date);
+    return dateDiff(latest, today);
   }
 
   function analyze(input) {
@@ -80,17 +87,20 @@
     const incomeEvidenceTransactions = tx.filter(x =>
       x.type === 'income' && x.date >= incomeStart && x.date <= now
     );
-    const incomeCoverageDays = evidenceSpan(incomeEvidenceTransactions, now);
+    const incomeCoverageDays = evidenceSpan(incomeEvidenceTransactions);
+    const incomeRecentDays = daysSinceLatest(incomeEvidenceTransactions, now);
+    const incomeFreshnessLimit = declared === 'semanal' ? 14 : declared === 'mensual' ? 45 : 60;
     const recurringIncome = recurring.filter(x => x.type === 'income');
     const recurringExpense = recurring.filter(x => x.type === 'expense');
     const incomeEnough = incomeEvidenceTransactions.length >= incomeRequiredCount &&
-      incomeCoverageDays >= incomeRequiredSpan;
+      incomeCoverageDays >= incomeRequiredSpan && incomeRecentDays <= incomeFreshnessLimit;
 
     const expenseStart = addDays(now, -29);
     const expenses = tx.filter(x => x.type === 'expense' && x.date >= expenseStart && x.date <= now);
-    const expenseCoverageDays = evidenceSpan(expenses, now);
-    const expenseEnough = expenses.length >= 5 && expenseCoverageDays >= 14;
-    const expenseCapacityEnough = expenseEnough && expenseCoverageDays >= 30;
+    const expenseCoverageDays = evidenceSpan(expenses);
+    const expenseRecentDays = daysSinceLatest(expenses, now);
+    const expenseEnough = expenses.length >= 5 && expenseCoverageDays >= 14 && expenseRecentDays <= 14;
+    const expenseCapacityEnough = expenseEnough && expenseCoverageDays >= 30 && expenseRecentDays <= 7;
     const savings = tx.filter(x => x.type === 'save' && x.date >= expenseStart && x.date <= now);
     const coreEnough = incomeEnough && expenseEnough;
 
@@ -176,6 +186,7 @@
           recurringEvidence: recurringIncome.length > 0
         }),
         coverageDays: incomeCoverageDays,
+        daysSinceLastRecord: Number.isFinite(incomeRecentDays) ? incomeRecentDays : null,
         observationWindowDays: incomeWindowDays,
         recordedTransactions: incomeEvidenceTransactions.length,
         recurringRules: recurringIncome.length,
@@ -201,6 +212,7 @@
           recurringEvidence: recurringExpense.length > 0
         }),
         coverageDays: expenseCoverageDays,
+        daysSinceLastRecord: Number.isFinite(expenseRecentDays) ? expenseRecentDays : null,
         observationWindowDays: 30,
         recordedTransactions: expenses.length,
         actualAmountLast30Days: actualExpensesLast30Days,
@@ -268,9 +280,13 @@
     };
 
     const missing = [];
-    if (!incomeEnough) missing.push('más ciclos de ingresos efectivamente recibidos y registrados');
+    if (!incomeEnough) missing.push(incomeEvidenceTransactions.length && incomeRecentDays > incomeFreshnessLimit
+      ? 'registrar ingresos recientes acordes con la frecuencia declarada'
+      : 'más ciclos de ingresos efectivamente recibidos y registrados');
     if (!expenseEnough) missing.push('más registros de gastos distribuidos durante al menos 14 días');
-    else if (!expenseCapacityEnough) missing.push('completar al menos 30 días de historial de gastos para estimar capacidad de ahorro');
+    else if (!expenseCapacityEnough) missing.push(expenseRecentDays > 7
+      ? 'registrar gastos recientes para completar una ventana representativa de 30 días'
+      : 'completar al menos 30 días de gastos distribuidos en el tiempo para estimar capacidad de ahorro');
     if (debtAssessment === 'unknown') missing.push('confirmar si existen deudas o declarar que no existen');
     if (debtAssessment === 'incomplete') missing.push('resolver la declaración de deudas: existen pasivos registrados, pero no están confirmados como obligaciones vigentes');
     if (debtAssessment === 'known' && !liabilities.length) missing.push('registrar al menos una obligación para la deuda declarada');
