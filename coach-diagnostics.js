@@ -156,7 +156,11 @@
     const actualExpensesLast30Days = sum(expenses, () => true);
     const actualSavingsLast30Days = sum(savings, () => true);
     const incomeInObservationWindow = sum(incomeEvidenceTransactions, () => true);
-    const estimatedMonthlyIncome = round(incomeInObservationWindow * 30 / incomeWindowDays);
+    const estimatedMonthlyIncome = declared === 'mensual'
+      ? round(incomeInObservationWindow / Math.max(1, incomeEvidenceTransactions.length))
+      : declared === 'semanal'
+        ? round(actualIncomeLast30Days)
+        : round(incomeInObservationWindow / 3);
     const registeredDebtBalance = sum(liabilities, () => true);
     const registeredAssetValue = sum(assets, () => true);
     const monthlyDebtPayments = debtPaymentDetailsComplete && debtAssessment !== 'none'
@@ -315,7 +319,7 @@
         estimatedMonthlySavingsCapacity,
         monthlyShortfallAfterSavings,
         note: canEstimateSavingsCapacity
-          ? 'Estimación orientativa basada en ingresos registrados normalizados a 30 días, gastos observados durante 30 días, cuotas mensuales declaradas y ahorros registrados. No garantiza dinero disponible.'
+          ? 'Estimación orientativa basada en ingresos registrados según su frecuencia declarada, gastos observados durante 30 días, cuotas mensuales declaradas y ahorros registrados. No garantiza dinero disponible.'
           : 'Aún no hay evidencia suficiente de ingresos, gastos y obligaciones para estimar una capacidad de ahorro responsable.'
       },
       frequency: declared,
