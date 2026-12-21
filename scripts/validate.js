@@ -198,6 +198,13 @@ if (savingsMethodsCheck.status !== 0) {
   fail(`Error de sintaxis en savings-methods.js:\\n${savingsMethodsCheck.stderr || savingsMethodsCheck.stdout}`);
 }
 
+const savingsTests = spawnSync(process.execPath, [path.join(__dirname, 'savings-methods-tests.js')], { encoding: 'utf8' });
+if (savingsTests.status !== 0) {
+  fail(`Fallaron las pruebas de métodos de ahorro:\\n${savingsTests.stderr || savingsTests.stdout}`);
+} else {
+  console.log(savingsTests.stdout.trim());
+}
+
 const swCheck = spawnSync(process.execPath, ['--check', swPath], { encoding: 'utf8' });
 if (swCheck.status !== 0) {
   fail(`Error de sintaxis en sw.js:\n${swCheck.stderr || swCheck.stdout}`);
