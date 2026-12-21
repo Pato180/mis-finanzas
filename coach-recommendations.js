@@ -25,7 +25,14 @@
   function debtRisk(diagnosis, liabilities) {
     const debts = Array.isArray(liabilities) ? liabilities.filter(Boolean) : [];
     const debtDimension = diagnosis && diagnosis.dimensions && diagnosis.dimensions.debts;
-    if (!debtDimension || debtDimension.assessment === 'unknown' || debtDimension.assessment === 'incomplete') {
+    if (!debtDimension) {
+      return { level: 'unknown', debtServiceRatio: null, reasons: ['La situación de las deudas no está confirmada.'] };
+    }
+    const reportedOverdue = debtDimension.assessment !== 'none' && debtDimension.reportedPaymentStatus === 'overdue';
+    if (reportedOverdue && (debtDimension.assessment === 'unknown' || debtDimension.assessment === 'incomplete' || !debts.length)) {
+      return { level: 'critical', debtServiceRatio: null, reasons: ['Declaraste que tienes cuotas atrasadas. Registra cada obligación para evaluar su peso y prioridad con precisión.'] };
+    }
+    if (debtDimension.assessment === 'unknown' || debtDimension.assessment === 'incomplete') {
       return { level: 'unknown', debtServiceRatio: null, reasons: ['La situación de las deudas no está confirmada.'] };
     }
     if (debtDimension.assessment === 'none') {
@@ -43,9 +50,9 @@
     let critical = false;
     let attention = false;
 
-    if (debts.some(item => item.paymentStatus === 'overdue')) {
+    if (reportedOverdue || debts.some(item => item.paymentStatus === 'overdue')) {
       critical = true;
-      reasons.push('Hay al menos una deuda declarada con pagos atrasados.');
+      reasons.push('Hay pagos atrasados declarados; deben atenderse antes de aumentar aportaciones de ahorro.');
     }
     if (debts.some(item => finite(item.interestRate) && Number(item.interestRate) >= LIMITS.highAnnualInterestRate)) {
       critical = true;
@@ -168,11 +175,26 @@
     });
 
     const activeGoals = goals.filter(goal => Number(goal.remaining) > 0);
-    const goal = activeGoals.slice().sort((a, b) => Number(a.remaining) - Number(b.remaining))[0];
+    const goalContext = diagnosis.dimensions && diagnosis.dimensions.goals || {};
+    const priorityRank = { high: 0, medium: 1, low: 2 };
+    const primaryGoal = activeGoals.find(item => item.isPrimary || String(item.id) === String(goalContext.primaryGoalId || ''));
+    const goal = primaryGoal || activeGoals.slice().sort((a, b) => {
+      const priority = (priorityRank[a.priority] ?? 3) - (priorityRank[b.priority] ?? 3);
+      if (priority) return priority;
+      const aDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(a.deadline || '') ? a.deadline : '9999-12-31';
+      const bDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(b.deadline || '') ? b.deadline : '9999-12-31';
+      if (aDate !== bDate) return aDate.localeCompare(bDate);
+      return Number(a.remaining) - Number(b.remaining);
+    })[0];
     if (goal) {
       const periodFrequency = frequency === 'semanal' ? 'weekly' : 'monthly';
       const periodCapacity = frequency === 'semanal' ? weeklyCapacity : monthlyCapacity;
-      const periods = Math.max(1, Math.ceil(Number(goal.remaining) / Math.max(0.01, periodCapacity)));
+      const deadlineValid = /^\\d{4}-\\d{2}-\\d{2}$/.test(goal.deadline || '') && /^\\d{4}-\\d{2}-\\d{2}$/.test(diagnosis.generatedFor || '');
+      const deadlineDays = deadlineValid
+        ? Math.ceil((Date.parse(goal.deadline + 'T00:00:00Z') - Date.parse(diagnosis.generatedFor + 'T00:00:00Z')) / 86400000)
+        : null;
+      const deadlinePeriods = deadlineDays === null ? null : Math.max(1, Math.ceil(Math.max(0, deadlineDays) / (frequency === 'semanal' ? 7 : 30)));
+      const periods = deadlinePeriods || Math.max(1, Math.ceil(Number(goal.remaining) / Math.max(0.01, periodCapacity)));
       const plan = savings.goalPlan({
         target: Number(goal.balance) + Number(goal.remaining),
         saved: Number(goal.balance),
@@ -180,14 +202,22 @@
         frequency: periodFrequency
       });
       const viable = plan.requiredContribution > 0 && plan.requiredContribution <= periodCapacity;
+      const priorityScore = goal.priority === 'high' ? 8 : goal.priority === 'low' ? -10 : 0;
+      const goalTypeScore = goal.goalType === 'need' ? 5 : 0;
+      const reasons = [
+        (goal.isPrimary ? 'Elegiste como principal la meta ' : 'Existe una meta activa: ') + String(goal.title || 'Meta de ahorro') + '.',
+        viable ? 'La aportación calculada cabe dentro de la capacidad estimada.' : 'La aportación necesaria supera la capacidad estimada.'
+      ];
+      if (goal.priority) reasons.push('Prioridad declarada: ' + (goal.priority === 'high' ? 'alta' : goal.priority === 'medium' ? 'media' : 'baja') + '.');
+      if (goal.deadline) reasons.push('Fecha objetivo declarada: ' + goal.deadline + (deadlinePeriods ? '; el cálculo usa ese plazo.' : '; revisa que la fecha sea válida.'));
+      if (goal.goalType === 'need') reasons.push('La meta fue identificada como una necesidad importante.');
+      const emergency = diagnosis.dimensions && diagnosis.dimensions.emergencyFund;
+      if (emergency && ['no', 'partial'].includes(emergency.status)) reasons.push('Considera fortalecer primero tu fondo de emergencia antes de elevar la aportación a esta meta.');
       add('goal-based', {
         name: 'Ahorro por metas',
         viable,
-        score: 65 + (risk.level === 'critical' ? 8 : 0),
-        reasons: [
-          'Existe una meta activa: ' + String(goal.title || 'Meta de ahorro') + '.',
-          viable ? 'La aportación calculada cabe dentro de la capacidad estimada.' : 'La aportación necesaria supera la capacidad estimada.'
-        ],
+        score: Math.max(0, 65 + (risk.level === 'critical' ? 8 : 0) + priorityScore + goalTypeScore),
+        reasons,
         contribution: {
           amount: frequency === 'irregular' ? null : plan.requiredContribution,
           frequency: frequency === 'irregular' ? 'flexible' : frequency,
