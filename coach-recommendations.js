@@ -187,7 +187,7 @@
       calculation: challenge
     });
 
-    const activeGoals = goals.filter(goal => Number(goal.remaining) > 0);
+    const activeGoals = goals.filter(goal => Number(goal.planningRemaining ?? goal.remaining) > 0);
     const goalContext = diagnosis.dimensions && diagnosis.dimensions.goals || {};
     const priorityRank = { high: 0, medium: 1, low: 2 };
     const primaryGoal = activeGoals.find(item => item.isPrimary || String(item.id) === String(goalContext.primaryGoalId || ''));
@@ -197,7 +197,7 @@
       const aDate = /^\d{4}-\d{2}-\d{2}$/.test(a.deadline || '') ? a.deadline : '9999-12-31';
       const bDate = /^\d{4}-\d{2}-\d{2}$/.test(b.deadline || '') ? b.deadline : '9999-12-31';
       if (aDate !== bDate) return aDate.localeCompare(bDate);
-      return Number(a.remaining) - Number(b.remaining);
+      return Number(a.planningRemaining ?? a.remaining) - Number(b.planningRemaining ?? b.remaining);
     })[0];
     if (goal) {
       const periodFrequency = frequency === 'semanal' ? 'weekly' : 'monthly';
@@ -207,9 +207,10 @@
         ? Math.ceil((Date.parse(goal.deadline + 'T00:00:00Z') - Date.parse(diagnosis.generatedFor + 'T00:00:00Z')) / 86400000)
         : null;
       const deadlinePeriods = deadlineDays === null ? null : Math.max(1, Math.ceil(Math.max(0, deadlineDays) / (frequency === 'semanal' ? 7 : 30)));
-      const periods = deadlinePeriods || Math.max(1, Math.ceil(Number(goal.remaining) / Math.max(0.01, periodCapacity)));
+      const goalRemaining = Number(goal.planningRemaining ?? goal.remaining);
+      const periods = deadlinePeriods || Math.max(1, Math.ceil(goalRemaining / Math.max(0.01, periodCapacity)));
       const plan = savings.goalPlan({
-        target: Number(goal.balance) + Number(goal.remaining),
+        target: Number(goal.balance) + goalRemaining,
         saved: Number(goal.balance),
         periodsRemaining: periods,
         frequency: periodFrequency
@@ -237,7 +238,7 @@
           monthlyEquivalent: frequency === 'semanal' ? money(plan.requiredContribution * 52 / 12) : plan.requiredContribution,
           rule: frequency === 'irregular' ? 'Realizar aportaciones variables únicamente después de recibir ingresos y confirmar que quedan cubiertos los gastos y pagos prioritarios.' : null
         },
-        goal: { id: goal.id, title: goal.title, remaining: Number(goal.remaining), periods },
+        goal: { id: goal.id, title: goal.title, remaining: goalRemaining, externalSavings: Number(goal.externalSavings) || 0, periods },
         calculation: plan
       });
     } else {
