@@ -180,7 +180,7 @@
         categories
       },
       debts: {
-        status: debtStatus === 'none' || debtDetailsComplete ? 'sufficient' : debtStatus === 'incomplete' ? 'partial' : 'insufficient',
+        status: debtStatus === 'none' || debtDetailsComplete ? 'sufficient' : debtStatus === 'incomplete' || debtStatus === 'known' ? 'partial' : 'insufficient',
         confidence: debtDetailsComplete ? 100 : 0,
         assessment: debtStatus,
         registeredItems: liabilities.length,
