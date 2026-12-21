@@ -992,7 +992,11 @@ function coachSaveMode(mode){
 function maybeCoachSetup(){
  if(!PID||!S.profile||Number(S.profile.coachSetupVersion)>=COACH_SETUP_VERSION)return;
  if($('dCoachSetup').open||$('dCoachQuestionnaire').open)return;
- setTimeout(()=>{if(PID&&S.profile&&Number(S.profile.coachSetupVersion)<COACH_SETUP_VERSION&&!$('dCoachSetup').open)$('dCoachSetup').showModal()},180);
+ setTimeout(()=>{
+  if(!PID||!S.profile||Number(S.profile.coachSetupVersion)>=COACH_SETUP_VERSION)return;
+  if(S.profile.coachMode==='personalized'&&S.profile.coachSetupStatus==='pending')coachOpenQuestionnaire();
+  else if(!$('dCoachSetup').open)$('dCoachSetup').showModal();
+ },180);
 }
 $('coachModePersonalized').onclick=()=>{
  if(!coachSaveMode('personalized'))return alert('No se pudo guardar tu elección. Tus datos anteriores se conservaron.');
