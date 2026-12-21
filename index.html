@@ -320,6 +320,17 @@ body[data-theme] nav .bubble i{
   box-shadow:0 6px 16px #3C1E5040!important;
 }
 
+</style><style>
+/* ===== Diagnóstico inicial del Coach: elección y cuestionario por bloques ===== */
+.coach-setup-card{padding:14px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:var(--soft2)}
+.coach-question{padding:10px 0;border-bottom:1px solid var(--line)}
+.coach-question:last-child{border-bottom:0}
+.coach-question small{margin-top:4px}
+.coach-q-actions{display:flex;gap:8px;margin-top:16px}
+.coach-q-actions button{flex:1}
+.coach-q-progress{height:7px;border-radius:9px;background:var(--soft);overflow:hidden;margin:10px 0 16px}
+.coach-q-progress i{display:block;height:100%;background:var(--sv);transition:width .2s}
+#dCoachSetup,#dCoachQuestionnaire{max-height:90vh;overflow:auto}
 </style></head><body class="locked">
 <header><div style="display:flex;gap:12px;align-items:center"><img class="mascota" alt="" width="46" height="46"><div><small id="hi"></small><h1>Mis finanzas</h1></div></div><button class="btn sec" id="prof" aria-label="Perfil y ajustes">Perfil</button></header>
 <main>
@@ -391,7 +402,15 @@ body[data-theme] nav .bubble i{
 <div id="ob6" hidden><label for="obP">Crea un PIN de 4 números</label><input id="obP" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="Será tu llave de acceso"><label for="obP2">Confirma tu PIN</label><input id="obP2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="obBio" style="width:auto"> Abrir también con la huella o el rostro de mi celular</label>
 <div class="bt"><button type="button" class="btn sec" id="obBk6">Atrás</button><button type="button" class="btn" id="obGo">Empezar</button></div></div></form></dialog>
 <dialog id="dPf"><form id="fPf"><h2>Perfil</h2><label for="pfN">Nombre del perfil</label><input id="pfN" required><label for="pfPn">Nombre preferido</label><input id="pfPn" autocomplete="off" placeholder="¿Cómo quieres que te llame tu coach?"><div class="g2"><div><label for="pfAg">Edad</label><input id="pfAg" type="number" inputmode="numeric" min="10" max="120" step="1"></div><div><label for="pfGe">Género</label><select id="pfGe"><option value="mujer">Mujer</option><option value="hombre">Hombre</option><option value="otro">Otro</option><option value="no" selected>Prefiero no indicarlo</option></select></div></div><label for="pfColorTheme">Colores de la aplicación</label><select id="pfColorTheme"><option value="auto">Automático según género</option><option value="original">Verde suave y lila (actual)</option><option value="blue">Azul pastel</option><option value="gray">Gris y negro suave</option><option value="red">Rojo pastel</option><option value="brown">Marrón pastel</option><option value="green">Verde pastel</option><option value="rose-millennial">Rosa millennial</option><option value="rose-old">Rosa viejo</option><option value="lavender">Lavanda</option><option value="lilac">Lila</option><option value="peach">Melocotón</option><option value="nude">Nude</option></select><small>En automático, los perfiles de hombre usan azul pastel; los de mujer conservan los colores actuales. Puedes elegir otra paleta aquí cuando quieras.</small><label for="pfTextSize">Tamaño de letra y números</label><select id="pfTextSize"><option value="auto">Automático según edad</option><option value="normal">Normal</option><option value="grande">Grande</option><option value="muy-grande">Muy grande</option></select><small>Automático: aumenta desde los 50 años y crece más a los 60 y 70. Puedes cambiarlo cuando quieras.</small><label for="pfO">¿A qué te dedicas?</label><select id="pfO"><option value="estudiante">Estudio</option><option value="trabaja">Trabajo</option><option value="ambos">Trabajo y estudio</option><option value="independiente">Trabajo por cuenta propia</option><option value="otro">Otra situación</option></select><div id="pfW" hidden><label for="pfS">Sueldo mensual ($)</label><input id="pfS" type="number" step="0.01" min="0"><div id="pfPayWrap"><label for="pfPayDate">¿Qué día recibes o te depositan tu sueldo mensual?</label><input id="pfPayDate" type="date"><small>La aplicación usará esta fecha para programar el ingreso fijo mensual.</small></div></div><label for="pfIf">¿Cada cuánto recibes dinero?</label><select id="pfIf"><option value="semanal">Cada semana</option><option value="mensual">Cada mes</option><option value="irregular">De forma irregular / no tengo ingreso fijo</option></select><label for="pfCs">Estilo del coach</label><select id="pfCs"><option value="cercano">Cercano y amigable</option><option value="directo">Directo y al grano</option><option value="motivador">Motivador y entusiasta</option><option value="calmado">Calmado y tranquilo</option></select><label for="pfB">Dinero inicial ($)</label><input id="pfB" type="number" step="0.01" min="0" required>
-<label for="pfP">Cambiar PIN de este perfil (4 números, distinto al de tu celular)</label><input id="pfP" type="password" inputmode="numeric" maxlength="4" placeholder="Vacío = no cambiar"><button type="button" class="lnk" id="swP">Cambiar de perfil</button><button type="button" class="lnk" id="apOpen" style="display:block;margin-top:6px">Activos y pasivos</button><button type="button" class="lnk" id="bioOn" style="display:block;margin-top:6px">Activar huella o rostro</button><label>Respaldo de tus datos</label><p class="note warn" role="note">El PIN ayuda a bloquear el acceso a la app, pero los datos financieros guardados en este navegador no están cifrados. Descarga respaldos periódicamente y evita borrar los datos del navegador sin guardar una copia.</p><div class="bt" style="margin-top:4px"><button type="button" class="btn sec" id="bkDl">Descargar respaldo</button><button type="button" class="btn sec" id="bkUp">Restaurar respaldo</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden><div class="bt"><button type="button" class="btn sec" data-x>Cancelar</button><button class="btn">Guardar</button></div><div class="bt"><button type="button" class="lnk out" id="wipe" style="color:var(--out)">Borrar este perfil y sus datos</button></div></form></dialog>
+<label for="pfP">Cambiar PIN de este perfil (4 números, distinto al de tu celular)</label><input id="pfP" type="password" inputmode="numeric" maxlength="4" placeholder="Vacío = no cambiar"><button type="button" class="lnk" id="swP">Cambiar de perfil</button><button type="button" class="lnk" id="apOpen" style="display:block;margin-top:6px">Activos y pasivos</button><button type="button" class="lnk" id="coachProfileSettings" style="display:block;margin-top:6px">Experiencia y diagnóstico del Coach</button><button type="button" class="lnk" id="bioOn" style="display:block;margin-top:6px">Activar huella o rostro</button><label>Respaldo de tus datos</label><p class="note warn" role="note">El PIN ayuda a bloquear el acceso a la app, pero los datos financieros guardados en este navegador no están cifrados. Descarga respaldos periódicamente y evita borrar los datos del navegador sin guardar una copia.</p><div class="bt" style="margin-top:4px"><button type="button" class="btn sec" id="bkDl">Descargar respaldo</button><button type="button" class="btn sec" id="bkUp">Restaurar respaldo</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden><div class="bt"><button type="button" class="btn sec" data-x>Cancelar</button><button class="btn">Guardar</button></div><div class="bt"><button type="button" class="lnk out" id="wipe" style="color:var(--out)">Borrar este perfil y sus datos</button></div></form></dialog>
+
+<dialog id="dCoachSetup"><form onsubmit="return false"><h2>¿Cómo quieres usar tu Coach?</h2><p>Esta elección adapta la experiencia sin cambiar ni borrar tus movimientos, presupuestos, metas o deudas.</p>
+<div class="coach-setup-card"><b>Quiero ahorrar y mejorar mi situación financiera</b><small>Completarás un diagnóstico personal. Usaremos los datos que ya existen y podrás corregirlos.</small><div class="bt"><button type="button" class="btn" id="coachModePersonalized">Elegir Coach personalizado</button></div></div>
+<div class="coach-setup-card"><b>Solamente quiero registrar mis ingresos y gastos</b><small>Conservarás un Coach básico que observa tus movimientos, presupuestos y hábitos registrados, sin asumir información que no conocemos.</small><div class="bt"><button type="button" class="btn sec" id="coachModeBasic">Elegir Coach básico</button></div></div>
+<div class="bt"><button type="button" class="lnk" id="coachSetupCancel">Ahora no</button></div></form></dialog>
+<dialog id="dCoachQuestionnaire"><form onsubmit="return false"><h2>Conozcamos tu situación financiera</h2><p id="coachQIntro" class="mut">Las respuestas precargadas provienen de tu perfil y de los registros de la aplicación. Puedes corregirlas.</p>
+<div class="coach-q-progress"><i id="coachQProgress" style="width:14.28%"></i></div><small id="coachQStep"></small><div id="coachQFields"></div>
+<div class="coach-q-actions"><button type="button" class="btn sec" id="coachQCancel">Guardar y salir</button><button type="button" class="btn sec" id="coachQPrev">Anterior</button><button type="button" class="btn" id="coachQNext">Continuar</button></div></form></dialog>
 <dialog id="dTx" class="tx-dialog"><form id="fTx"><h2 id="txT"></h2><div class="tx-progress" aria-label="Paso del formulario"><span class="on" data-step-dot="1">1</span><i></i><span data-step-dot="2">2</span><i></i><span data-step-dot="3">3</span></div>
 <section id="txStep1"><div class="seg"><button type="button" data-t="income">Ingreso</button><button type="button" data-t="expense">Egreso</button></div><label for="txA">Monto ($)</label><input id="txA" type="number" step="0.01" min="0.01" required inputmode="decimal" placeholder="0.00">
 <label for="txM">Motivo</label><input id="txM" list="motL" required placeholder="Escribe uno nuevo o elige uno" autocomplete="off"><datalist id="motL"></datalist><div class="chips" id="motC"></div><div id="txSg" class="chips" hidden></div></section>
@@ -863,6 +882,158 @@ $('goalRenewAgain').onclick=()=>{const id=$('dGoalRenew').dataset.goalId,g=S.goa
 $('goalRenewFinish').onclick=()=>{const id=$('dGoalRenew').dataset.goalId,g=S.goals.find(x=>String(x.id)===String(id));if(!g)return $('dGoalRenew').close();const before=snapshotState();g.completionHistory=Array.isArray(g.completionHistory)?g.completionHistory:[];if(g.completedAt)g.completionHistory.push({completedAt:g.completedAt,target:Number(g.target)||0,closedAt:ymd(new Date())});g.pendingRenewal=false;g.archived=true;g.archivedAt=ymd(new Date());if(!save()){restoreState(before);render();return}$('dGoalRenew').close();render();toast('Meta finalizada y conservada en tu historial')};
 $('fGl').onsubmit=e=>{e.preventDefault();const title=$('glN').value.trim(),target=+$('glT').value;if(!title||!(target>0))return toast('Escribe un nombre y una meta mayor a $0');const before=snapshotState();S.goals.push({id:'g'+Date.now(),title,target,renewals:0,completionHistory:[]});if(!save()){restoreState(before);render();return}$('dGl').close();render();toast('Meta creada')};
 $('gl').onclick=e=>{const a=e.target.dataset.a,g=e.target.dataset.g;if(a)openSave(a);if(g){const goal=S.goals.find(x=>String(x.id)===String(g));if(!goal)return;const linked=S.tx.filter(x=>String(x.goalId)===String(goal.id)).length,msg=linked?'¿Eliminar la meta "'+goal.title+'"? Los '+linked+' movimiento(s) de ahorro vinculados se conservarán en el historial con su identificación original y no se reclasificarán como ahorro general.':'¿Eliminar la meta "'+goal.title+'"?';if(!confirm(msg))return;const before=snapshotState();S.goals=S.goals.filter(x=>String(x.id)!==String(g));if(!save()){restoreState(before);render();return}render();toast('Meta eliminada','Deshacer',()=>{const undoBefore=snapshotState();S.goals=JSON.parse(before).goals;if(!save()){restoreState(undoBefore);render();return}render()})}};
+
+/* ===== Experiencia del Coach y diagnóstico financiero inicial (versión 1) ===== */
+const COACH_SETUP_VERSION=1;
+const COACH_QUESTION_BLOCKS=[
+ {title:'Ingresos',description:'Queremos conocer la estabilidad y la frecuencia real de tu dinero.',fields:[
+  {id:'incomeFrequency',label:'¿Cada cuánto recibes dinero?',type:'select',options:[['semanal','Cada semana'],['mensual','Cada mes'],['irregular','De forma irregular']]},
+  {id:'incomeStability',label:'¿Qué tan estables suelen ser tus ingresos?',type:'select',options:[['stable','Casi siempre recibo lo mismo'],['variable','Cambian de un período a otro'],['seasonal','Dependen de temporadas o trabajos'],['unknown','No estoy seguro/a']]},
+  {id:'usualMinimumIncome',label:'¿Cuál es el ingreso mínimo que normalmente puedes esperar?',type:'number',placeholder:'Monto aproximado en dólares'},
+  {id:'extraIncomeFrequency',label:'¿Con qué frecuencia recibes ingresos adicionales?',type:'select',options:[['never','Casi nunca'],['occasional','Algunas veces al año'],['monthly','Casi todos los meses'],['weekly','Todas las semanas'],['unknown','No es fijo']]}
+ ]},
+ {title:'Gastos y compromisos',description:'Los gastos registrados ayudan, pero solo tú puedes confirmar cuáles son indispensables y cuáles vienen por temporadas.',fields:[
+  {id:'essentialMonthlyExpenses',label:'¿Cuánto necesitas aproximadamente al mes para cubrir lo esencial?',type:'number',placeholder:'Alimentación, vivienda, servicios, transporte, salud…'},
+  {id:'upcomingExpenseDescription',label:'¿Tienes algún gasto extraordinario próximo? ¿Cuál?',type:'text',placeholder:'Ej. matrícula, reparación, cita médica'},
+  {id:'upcomingExpenseAmount',label:'¿Cuánto calculas que necesitarás para ese gasto?',type:'number',placeholder:'Monto aproximado en dólares'},
+  {id:'mandatoryCommitments',label:'¿Tienes compromisos importantes que aún no registras en la aplicación?',type:'select',options:[['no','No'],['yes','Sí'],['unknown','No estoy seguro/a']]}
+ ]},
+ {title:'Deudas',description:'Ya usamos tus pasivos registrados cuando existen. Puedes corregir estos datos aquí; el detalle individual de cada deuda se administra en Perfil → Activos y pasivos.',fields:[
+  {id:'debtStatus',label:'¿Cuál es tu situación actual respecto a las deudas?',type:'select',options:[['none','No tengo deudas'],['known','Sí tengo deudas'],['unknown','Aún no lo he confirmado']]},
+  {id:'debtTotalBalance',label:'¿Cuánto debes en total aproximadamente?',type:'number',placeholder:'Saldo total en dólares'},
+  {id:'debtMonthlyPayment',label:'¿Cuánto pagas al mes entre todas tus deudas?',type:'number',placeholder:'Cuotas mensuales en dólares'},
+  {id:'debtPaymentStatus',label:'¿Tienes cuotas atrasadas actualmente?',type:'select',options:[['current','No, estoy al día'],['overdue','Sí, tengo pagos atrasados'],['unknown','No lo sé / prefiero revisarlo']]}
+ ]},
+ {title:'Metas',description:'Las metas existentes se conservan. Estas respuestas añaden prioridad y plazo, sin modificar sus saldos.',fields:[
+  {id:'goalPriority',label:'¿Qué prioridad tienen tus metas de ahorro?',type:'select',options:[['high','Alta: son importantes o urgentes'],['medium','Media: quiero cumplirlas pronto'],['low','Baja: puedo esperar'],['none','Todavía no tengo metas']]},
+  {id:'goalDeadline',label:'¿Para cuándo te gustaría cumplir tu meta principal?',type:'date'},
+  {id:'goalType',label:'¿Tu meta principal es una necesidad o un deseo?',type:'select',options:[['need','Una necesidad importante'],['want','Un deseo o gusto personal'],['mixed','Una combinación de ambas'],['unknown','No lo tengo claro']]},
+  {id:'goalExternalSavings',label:'¿Tienes dinero ahorrado para tus metas fuera de esta aplicación?',type:'number',placeholder:'Monto aproximado en dólares'}
+ ]},
+ {title:'Fondo de emergencia',description:'Este dinero debe estar disponible para imprevistos, no comprometido con otros objetivos.',fields:[
+  {id:'hasEmergencyFund',label:'¿Tienes un fondo separado para emergencias?',type:'select',options:[['yes','Sí'],['no','No'],['partial','Tengo algo ahorrado, pero no está separado'],['unknown','No estoy seguro/a']]},
+  {id:'emergencyFundBalance',label:'¿Cuánto tienes reservado para emergencias?',type:'number',placeholder:'Monto disponible en dólares'},
+  {id:'emergencyFundTargetMonths',label:'¿Cuántos meses de gastos esenciales quisieras cubrir?',type:'select',options:[['1','1 mes'],['3','3 meses'],['6','6 meses'],['9','9 meses'],['12','12 meses'],['unknown','No lo sé']]},
+  {id:'emergencyFundAvailable',label:'¿Ese dinero está disponible de inmediato?',type:'select',options:[['yes','Sí, puedo usarlo si ocurre una emergencia'],['partial','Solo una parte'],['no','No, está comprometido o no puedo retirarlo'],['unknown','No lo sé']]}
+ ]},
+ {title:'Dinero disponible y compromisos',description:'Tener activos no siempre significa tener efectivo disponible. Queremos distinguir el dinero líquido del comprometido.',fields:[
+  {id:'externalCash',label:'¿Cuánto dinero disponible tienes fuera de la aplicación?',type:'number',placeholder:'Efectivo o saldo bancario libre'},
+  {id:'committedMoney',label:'¿Cuánto de tu dinero actual ya está comprometido para pagos u objetivos?',type:'number',placeholder:'Monto comprometido en dólares'},
+  {id:'availableCash',label:'Después de cubrir esos compromisos, ¿cuánto consideras realmente disponible?',type:'number',placeholder:'Monto libre aproximado'},
+  {id:'illiquidAssetsValue',label:'¿Tienes bienes que no podrías convertir fácilmente en efectivo?',type:'select',options:[['yes','Sí'],['no','No'],['unknown','No lo he calculado']]}
+ ]},
+ {title:'Hábitos financieros',description:'Estas respuestas nos ayudan a adaptar las recomendaciones a tu manera real de administrar el dinero.',fields:[
+  {id:'spendingControl',label:'¿Qué tan fácil te resulta controlar tus gastos?',type:'select',options:[['easy','Fácil, suelo respetar mis límites'],['medium','A veces me cuesta'],['hard','Me cuesta bastante'],['unknown','No lo he identificado']]},
+  {id:'impulseFrequency',label:'¿Con qué frecuencia haces compras impulsivas?',type:'select',options:[['never','Casi nunca'],['sometimes','A veces'],['often','Con frecuencia'],['unknown','No estoy seguro/a']]},
+  {id:'savingsConsistency',label:'¿Qué tan constante eres al ahorrar?',type:'select',options:[['consistent','Ahorro de forma constante'],['variable','Ahorro cuando puedo'],['rarely','Casi nunca logro ahorrar'],['unknown','Todavía no tengo una rutina']]},
+  {id:'goalWithdrawals',label:'¿Sueles retirar dinero de tus ahorros para cubrir gastos cotidianos?',type:'select',options:[['never','Casi nunca'],['sometimes','A veces'],['often','Con frecuencia'],['unknown','No lo he observado']]}
+ ]}
+];
+let coachQIndex=0,coachQAnswers={};
+const coachMoneyTotal=(items,key)=>items.reduce((n,x)=>n+(Number(x&&x[key])||0),0);
+function coachSeedAnswers(){
+ const p=S.profile||{},liabs=Array.isArray(S.liabs)?S.liabs:[],knownPayments=liabs.every(x=>x&&x.monthlyPayment!==undefined&&x.monthlyPayment!==null&&x.monthlyPayment!=='');
+ const monthlyIncome=Number(p.salary)||coachMoneyTotal(S.rec.filter(x=>x.type==='income'), 'amount');
+ const debtStatus=['none','known','unknown'].includes(p.debtStatus)?p.debtStatus:(liabs.length?'known':'unknown');
+ const overdue=liabs.some(x=>x.paymentStatus==='overdue')?'overdue':liabs.length&&liabs.every(x=>x.paymentStatus==='current')?'current':'unknown';
+ const seed={};
+ if(['semanal','mensual','irregular'].includes(p.incomeFrequency))seed.incomeFrequency=p.incomeFrequency;
+ if(monthlyIncome>0)seed.usualMinimumIncome=String(monthlyIncome);
+ if(debtStatus)seed.debtStatus=debtStatus;
+ if(liabs.length)seed.debtTotalBalance=String(coachMoneyTotal(liabs,'amount'));
+ if(liabs.length&&knownPayments)seed.debtMonthlyPayment=String(coachMoneyTotal(liabs,'monthlyPayment'));
+ if(liabs.length)seed.debtPaymentStatus=overdue;
+ return seed;
+}
+function coachFieldHtml(field){
+ const value=coachQAnswers[field.id]??'';
+ let control='';
+ if(field.type==='select')control='<select id="coachQ_'+field.id+'"><option value="">No lo sé / Prefiero dejarlo sin responder</option>'+(field.options||[]).map(o=>'<option value="'+esc(o[0])+'" '+(String(value)===String(o[0])?'selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+ else control='<input id="coachQ_'+field.id+'" type="'+field.type+'" '+(field.type==='number'?'min="0" step="0.01" inputmode="decimal"':'')+' value="'+esc(value)+'" placeholder="'+esc(field.placeholder||'')+'">';
+ const seeded=Object.prototype.hasOwnProperty.call(coachSeedAnswers(),field.id);
+ return '<div class="coach-question"><label for="coachQ_'+field.id+'">'+esc(field.label)+'</label>'+control+(seeded?'<small>Precargado con información de tu perfil o registros. Puedes modificarlo.</small>':'<small>Respuesta opcional. Si no conoces el dato, puedes dejarlo vacío.</small>')+'</div>';
+}
+function coachCaptureBlock(){
+ const block=COACH_QUESTION_BLOCKS[coachQIndex];
+ block.fields.forEach(f=>{const el=$('coachQ_'+f.id);if(el)coachQAnswers[f.id]=el.value.trim()});
+}
+function coachSaveDraft(){
+ const before=snapshotState();
+ S.profile.coachDiagnosisDraft=Object.assign({},coachQAnswers);
+ if(!save()){restoreState(before);return false}
+ return true;
+}
+function coachRenderQuestionnaire(){
+ const block=COACH_QUESTION_BLOCKS[coachQIndex];
+ $('coachQStep').textContent='Bloque '+(coachQIndex+1)+' de '+COACH_QUESTION_BLOCKS.length+' · '+block.title;
+ $('coachQIntro').textContent=block.description;
+ $('coachQProgress').style.width=((coachQIndex+1)/COACH_QUESTION_BLOCKS.length*100)+'%';
+ $('coachQFields').innerHTML=block.fields.map(coachFieldHtml).join('');
+ $('coachQPrev').hidden=coachQIndex===0;
+ $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
+}
+function coachOpenQuestionnaire(){
+ coachQAnswers=Object.assign({},coachSeedAnswers(),S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{});
+ coachQIndex=0;coachRenderQuestionnaire();
+ $('dCoachQuestionnaire').showModal();
+}
+function coachSaveMode(mode){
+ const before=snapshotState();
+ S.profile.coachMode=mode;
+ if(mode==='basic'){
+  S.profile.coachSetupVersion=COACH_SETUP_VERSION;
+  S.profile.coachSetupStatus='completed';
+ }else{
+  S.profile.coachSetupStatus='pending';
+ }
+ if(!save()){restoreState(before);return false}
+ render();return true;
+}
+function maybeCoachSetup(){
+ if(!PID||!S.profile||Number(S.profile.coachSetupVersion)>=COACH_SETUP_VERSION)return;
+ if($('dCoachSetup').open||$('dCoachQuestionnaire').open)return;
+ setTimeout(()=>{if(PID&&S.profile&&Number(S.profile.coachSetupVersion)<COACH_SETUP_VERSION&&!$('dCoachSetup').open)$('dCoachSetup').showModal()},180);
+}
+$('coachModePersonalized').onclick=()=>{
+ if(!coachSaveMode('personalized'))return alert('No se pudo guardar tu elección. Tus datos anteriores se conservaron.');
+ $('dCoachSetup').close();coachOpenQuestionnaire();
+};
+$('coachModeBasic').onclick=()=>{
+ if(!coachSaveMode('basic'))return alert('No se pudo guardar tu elección. Tus datos anteriores se conservaron.');
+ $('dCoachSetup').close();toast('Coach básico activado');
+};
+$('coachSetupCancel').onclick=()=>{
+ // La elección no se marca como completada: se volverá a ofrecer al entrar, hasta que el usuario elija.
+ $('dCoachSetup').close();
+};
+$('coachProfileSettings').onclick=()=>{
+ $('dPf').close();
+ if(!S.profile)return;
+ $('dCoachSetup').showModal();
+};
+$('coachQPrev').onclick=()=>{
+ coachCaptureBlock();if(!coachSaveDraft())return alert('No se pudo guardar el avance. Inténtalo de nuevo.');
+ coachQIndex=Math.max(0,coachQIndex-1);coachRenderQuestionnaire();
+};
+$('coachQNext').onclick=()=>{
+ coachCaptureBlock();
+ if(!coachSaveDraft())return alert('No se pudo guardar el avance. Tus respuestas anteriores se conservaron.');
+ if(coachQIndex<COACH_QUESTION_BLOCKS.length-1){coachQIndex++;coachRenderQuestionnaire();return}
+ const before=snapshotState();
+ S.profile.coachDiagnosisAnswers=Object.assign({},coachQAnswers);
+ delete S.profile.coachDiagnosisDraft;
+ S.profile.coachMode='personalized';
+ S.profile.coachSetupVersion=COACH_SETUP_VERSION;
+ S.profile.coachSetupStatus='completed';
+ if(!save()){restoreState(before);return alert('No se pudo guardar el diagnóstico completo. Tus respuestas anteriores se conservaron; vuelve a intentarlo.')}
+ $('dCoachQuestionnaire').close();render();toast('Diagnóstico financiero guardado');
+};
+$('coachQCancel').onclick=()=>{
+ coachCaptureBlock();
+ if(!coachSaveDraft())return alert('No se pudo guardar el avance. Inténtalo de nuevo.');
+ $('dCoachQuestionnaire').close();
+};
+
 function openProfileDialog(){try{if(!PID||!S.profile){alert('No se pudo cargar el perfil activo. Sal y vuelve a entrar con tu PIN; tus datos no se han borrado.');return}const d=$('dPf');if(!d){alert('No se encontró la ventana de Perfil. Recarga la página e inténtalo de nuevo.');return}$('pfP').value='';$('bioOn').textContent=bioId()?'Quitar huella o rostro':'Activar huella o rostro';$('pfN').value=S.profile.username||'';$('pfPn').value=S.profile.pref||'';$('pfAg').value=S.profile.age||'';$('pfTextSize').value=S.profile.textSize||'auto';$('pfGe').value=S.profile.gender||'no';$('pfColorTheme').value=S.profile.colorTheme||'auto';$('pfCs').value=S.profile.coach||'cercano';$('pfIf').value=S.profile.incomeFrequency||(S.rec.some(r=>r.type==='income'&&r.frequency==='weekly')?'semanal':S.rec.some(r=>r.type==='income')?'mensual':'irregular');$('pfO').value=S.profile.occ||'estudiante';$('pfS').value=S.profile.salary||'';$('pfPayDate').value=S.profile.salaryPayDate||(S.rec.find(r=>r.id==='salary')||{}).since||'';$('pfO').dispatchEvent(new Event('change'));$('pfIf').dispatchEvent(new Event('change'));$('pfB').value=S.profile.initialBalance||0;if(!d.open)d.showModal()}catch(err){console.error('No se pudo abrir Perfil:',err);alert('No se pudo abrir Perfil. Error: '+(err&&err.message?err.message:String(err))+'. Tus datos no se han borrado.')}}$('prof').onclick=openProfileDialog;$('prof').addEventListener('click',()=>{if(!$('dPf').open)openProfileDialog()});
 $('fPf').onsubmit=async e=>{e.preventDefault();const profileBefore=snapshotState(),registryBefore=regLoad(),pn=$('pfP').value;if(pn){if(!pinOk(pn))return alert('El PIN debe tener 4 números');if(await pinTaken(pn,PID))return alert('Ese PIN ya está en uso por otro perfil. Elige uno distinto.');let h;try{h=await hashPin(pn)}catch(e){return alert(e.message)}if(!regUpd(PID,p=>{p.pin=h}))return alert('No se pudo guardar el nuevo PIN. No se cambiaron tus datos.');}S.profile.username=$('pfN').value.trim();regUpd(PID,p=>{p.name=S.profile.username});S.profile.pref=$('pfPn').value.trim();S.profile.age=+$('pfAg').value||'';S.profile.textSize=$('pfTextSize').value;S.profile.gender=$('pfGe').value;S.profile.colorTheme=$('pfColorTheme').value;S.profile.coach=$('pfCs').value;S.profile.incomeFrequency=$('pfIf').value;S.profile.initialBalance=+$('pfB').value||0;S.profile.occ=$('pfO').value;S.profile.salary=+$('pfS').value||0;S.profile.salaryPayDate=$('pfPayDate').value||S.profile.salaryPayDate||'';setSalary();autoPost();if(!save()){restoreState(profileBefore);regSave(registryBefore);render();return}$('dPf').close();render()};
 let wt=0;$('wipe').onclick=()=>{const b=$('wipe');if(!wt){b.textContent='Toca otra vez para borrar este perfil';wt=setTimeout(()=>{wt=0;b.textContent='Borrar este perfil y sus datos'},4000);return}clearTimeout(wt);wt=0;b.textContent='Borrar este perfil y sus datos';const id=PID;if(!removeProfile(id))return alert('No se pudo borrar todo el perfil de forma segura. No cierres la página e inténtalo de nuevo.');$('dPf').close();lock()};
@@ -875,6 +1046,7 @@ let obBusy=0;const obDone=async()=>{if(obBusy)return;if(!$('obN').value.trim())r
 obBusy=1;try{if(await pinTaken(pn,null))return alert('Ese PIN ya está en uso por otro perfil. Elige uno distinto.');const id=newId();let h;try{h=await hashPin(pn)}catch(e){return alert(e.message)}const nm=$('obN').value.trim(),wb=$('obBio').checked,r=regLoad();setPid(id);
 S.profile=normP({id,username:nm,pref:$('obPn').value.trim(),age:+$('obAg').value||'',gender:$('obGe').value,coach:$('obCs').value,incomeFrequency:$('obIf').value,salaryPayDate:$('obPayDate').value||'',initialBalance:document.querySelector('input[name="obHasBalance"]:checked').value==='si'?(+$('obB').value||0):0,occ:$('obO').value,salary:+$('obS').value||0});S.tx=[];S.rec=[];S.goals=[];S.assets=[];S.liabs=[];S.cats=[];S.budgets=[];S.motifs=DM.slice();
 const t=+$('obT').value,g=$('obG').value.trim();if(document.querySelector('input[name="obHasGoal"]:checked').value==='si'&&g&&t>0)S.goals.push({id:'g'+Date.now(),title:g,target:t});setSalary();autoPost();const entries=TB.map(k=>({key:pk(id,k),value:JSON.stringify(S[k])}));entries.push({key:PR_K,value:JSON.stringify([...r,{id,name:nm,pin:h,bio:null}])});if(!writeBatch(entries)){deleteBatch(TB.map(k=>pk(id,k)));setPid(null);hideData();return alert('No se pudo crear el perfil porque el navegador no confirmó todas las escrituras. No se ha activado el perfil; libera espacio e inténtalo de nuevo.')}$('dOb').close();document.body.classList.remove('locked');try{render()}catch(e){alert('Error: '+e.message)}
+maybeCoachSetup();
 if(wb){if(bioTaken())toast('La huella o el rostro ya está asociada a otro perfil');else enableBio().then(ok=>toast(ok?'Huella o rostro activado ✓':'No se pudo activar la huella o el rostro en este dispositivo'))}}finally{obBusy=0}};
 $('obGo').onclick=obDone;$('obNx').onclick=obNext;$('obNx2').onclick=obNext2;$('obNx3').onclick=obNext3;$('obNx4').onclick=obNext4;$('obNx5').onclick=obNext5;$('obBk2').onclick=()=>obShow(1);$('obBk3').onclick=()=>obShow(2);$('obBk4').onclick=()=>obShow(3);$('obBk5').onclick=()=>obShow(4);$('obBk6').onclick=()=>obShow(5);document.querySelectorAll('input[name="obHasGoal"]').forEach(el=>el.addEventListener('change',()=>{$('obGoalFields').hidden=el.value!=='si'&&!el.checked||document.querySelector('input[name="obHasGoal"]:checked').value!=='si'}));document.querySelectorAll('input[name="obHasBalance"]').forEach(el=>el.addEventListener('change',()=>{$('obBalanceFields').hidden=document.querySelector('input[name="obHasBalance"]:checked').value!=='si'}));$('obIf').addEventListener('change',()=>{$('obPayWrap').hidden=!($('obIf').value==='mensual'&& !$('obW').hidden)});$('obO').addEventListener('change',()=>{$('obPayWrap').hidden=!($('obIf').value==='mensual'&&!$('obW').hidden)});$('fOb').onsubmit=e=>{e.preventDefault();if(!$('ob1').hidden)obNext();else if(!$('ob2').hidden)obNext2();else if(!$('ob3').hidden)obNext3();else if(!$('ob4').hidden)obNext4();else if(!$('ob5').hidden)obNext5();else obDone()};$('fOb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(!$('ob1').hidden)obNext();else if(!$('ob2').hidden)obNext2();else if(!$('ob3').hidden)obNext3();else if(!$('ob4').hidden)obNext4();else obDone()}});
 function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty+';charset=utf-8'}));a.download=n;document.body.appendChild(a);a.click();a.remove()}
@@ -921,7 +1093,7 @@ function lock(){document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!==
 $('lkP').value='';$('lkE').textContent='';$('lkPw').hidden=false;$('lkB').hidden=!r.some(p=>p.bio);if(!$('dLk').open)$('dLk').showModal();$('lkP').focus()}
 function enter(id){setPid(id);S.profile=ld(K.profile,null);S.tx=ld(K.tx,[]);S.rec=ld(K.rec,[]);S.goals=ld(K.goals,[]);S.motifs=ld(K.motifs,DM.slice());S.assets=ld(K.assets,[]);S.liabs=ld(K.liabs,[]);S.cats=ld(K.cats,[]);S.budgets=cleanBudgets(ld(K.budgets,[]));
 if(!S.profile)S.profile={username:(regFind(id)||{}).name||'Perfil',initialBalance:0,occ:'estudiante',salary:0};normP(S.profile);S.profile.id=id;migCat();
-if($('dLk').open)$('dLk').close();document.body.classList.remove('locked');const h=document.querySelector('nav [data-go=home]');if(h)h.click();const before=snapshotState();autoPost();applyFixed();if(!save()){restoreState(before);render();return}render();resetIdle()}
+if($('dLk').open)$('dLk').close();document.body.classList.remove('locked');const h=document.querySelector('nav [data-go=home]');if(h)h.click();const before=snapshotState();autoPost();applyFixed();if(!save()){restoreState(before);render();return}render();resetIdle();maybeCoachSetup()}
 function startNew(){if($('dLk').open)$('dLk').close();hideData();['obN','obPn','obAg','obB','obG','obT','obS','obP','obP2','obPayDate'].forEach(x=>$(x).value='');document.querySelector('input[name="obHasGoal"][value="no"]').checked=true;document.querySelector('input[name="obHasBalance"][value="no"]').checked=true;$('obGoalFields').hidden=true;$('obBalanceFields').hidden=true;$('obBio').checked=false;$('obGe').value='no';$('obCs').value='cercano';$('obIf').value='irregular';$('obO').value='estudiante';$('obO').onchange();obShow(1);$('obCa').textContent=regLoad().length?'Cancelar':'Atrás';$('obCa').hidden=false;if(!$('dOb').open)$('dOb').showModal()}
 let npId=null;function needPin(p){npId=p.id;$('npT').textContent='Crea un PIN para «'+p.name+'»';$('npP').value=$('npP2').value='';if(!$('dNp').open)$('dNp').showModal()}
 $('dNp').addEventListener('cancel',e=>e.preventDefault());$('dOb').addEventListener('cancel',e=>e.preventDefault());
