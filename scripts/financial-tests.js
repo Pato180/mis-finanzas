@@ -84,7 +84,7 @@ const deletedGoalHistory = runHistory(deletedGoalState, sum, ymd, false, '2026-0
 assert.equal(deletedGoalReport.ta, 20, 'Eliminar una meta no debe borrar sus aportes históricos.');
 assert.equal(deletedGoalReport.free, 0, 'Los aportes de una meta eliminada no deben reclasificarse como ahorro general.');
 assert.equal(deletedGoalHistory.flat.find(item => item.t === 'Fondo de emergencia')?.t, 'Fondo de emergencia', 'El historial debe conservar el nombre original de la meta eliminada.');
-assert.equal(deletedGoalHistory.flat.find(item => item.t === 'Fondo de emergencia')?.c, 'Ahorro › Meta de ahorro', 'El historial debe conservar la clasificación original del aporte.');
+assert.equal(deletedGoalHistory.flat.find(item => item.t === 'Fondo de emergencia')?.c, 'Ahorro', 'El historial debe conservar la categoría original del aporte.');
 
 assert.match(html, /historicalGoal/, 'Editar un aporte de una meta eliminada debe conservar su vínculo histórico.');
 assert.match(html, /Meta eliminada · /, 'El editor debe identificar la meta eliminada al editar un aporte antiguo.');
