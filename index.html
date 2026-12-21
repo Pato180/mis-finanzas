@@ -784,6 +784,10 @@ function renderCoachProfileInsights(){
  const overBudget=(d.dimensions.budgets.details||[]).filter(x=>x.status==='over'||x.status==='warning').sort((x,y)=>(y.usagePercent||0)-(x.usagePercent||0))[0];
  if(overBudget)items.push('Tu presupuesto de '+esc(overBudget.category)+' está '+(overBudget.status==='over'?'superado':'cerca del límite')+' ('+Math.round(overBudget.usagePercent)+'%). Revisa ese rubro antes de comprometer más dinero.');
  if(a.hasEmergencyFund==='no'||a.hasEmergencyFund==='partial')items.push('Tu fondo de emergencia todavía no está completo o separado. Es una prioridad que debemos considerar antes de comprometer aportaciones altas.');
+ if(d.dimensions.emergencyFund.coverageMonths!==null&&d.dimensions.emergencyFund.coverageMonths!==undefined)items.push('Tu reserva declarada cubriría aproximadamente '+d.dimensions.emergencyFund.coverageMonths+' meses de gastos esenciales.');
+ if(Number(a.committedMoney)>0)items.push('Tienes '+moneyValue(a.committedMoney)+' comprometidos. Ese dinero no debe tratarse como disponible para nuevas metas.');
+ if(Number(a.availableCash)>0)items.push('Declaraste '+moneyValue(a.availableCash)+' como dinero libre fuera de la app. Lo tendremos como referencia, sin sumarlo al saldo registrado.');
+ if(a.illiquidAssetsValue==='yes')items.push('Tienes bienes que no se convierten fácilmente en efectivo. No los contaremos como dinero disponible para cubrir gastos próximos.');
  if(a.spendingControl==='hard')items.push('Como controlar los gastos te resulta difícil, conviene trabajar con límites pequeños y revisiones frecuentes, en lugar de imponer un ahorro rígido.');
  if(a.impulseFrequency==='often')items.push('Mencionaste compras impulsivas frecuentes. Una pausa de 24 horas para compras no esenciales puede ayudarte a decidir sin presión.');
  if(a.savingsConsistency==='rarely')items.push('Como ahorrar de forma constante te cuesta, empezaremos con una cantidad pequeña y sostenible, sin comprometer pagos básicos.');
