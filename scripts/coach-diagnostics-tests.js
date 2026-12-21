@@ -15,7 +15,7 @@ const weeklyData = {
     { type: 'expense', amount: 20, category: 'Transporte', date: '2026-11-28' },
     { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-05' },
     { type: 'expense', amount: 15, category: 'Transporte', date: '2026-12-13' },
-    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-20' },
+    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-21' },
     { type: 'save', amount: 25, goalId: 'g1', date: '2026-12-19' }
   ],
   recurring: [],
