@@ -68,6 +68,50 @@
     return dateDiff(latest, today);
   }
 
+  function estimateEssentialMonthlyExpenses(transactions, today) {
+    const now = validDate(today) ? today : new Date().toISOString().slice(0, 10);
+    const start = addDays(now, -89);
+    const allExpenses = (Array.isArray(transactions) ? transactions : []).filter(item =>
+      item && item.type === 'expense' && validDate(item.date) && item.date >= start && item.date <= now
+    );
+    const essentialCategories = new Set([
+      'vivienda', 'alimentacion', 'transporte', 'servicios', 'salud',
+      'educacion', 'trabajo', 'familia y hogar', 'mascotas', 'seguros'
+    ]);
+    const discretionarySubcategories = [
+      'restaurantes', 'cafeterias', 'snacks', 'delivery', 'comida preparada',
+      'pasajes / viajes', 'transporte en viaje', 'regalos', 'cursos recreativos'
+    ];
+    const included = allExpenses.filter(item => {
+      const category = String(item.category || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+      const subcategory = String(item.subcategory || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+      if (!essentialCategories.has(category)) return false;
+      if (discretionarySubcategories.some(term => subcategory.includes(term))) return false;
+      return true;
+    });
+    const firstDate = allExpenses.reduce((min, item) => item.date < min ? item.date : min, now);
+    const observedDays = allExpenses.length ? Math.min(90, dateDiff(firstDate, now) + 1) : 0;
+    const total = round(included.reduce((sum, item) => sum + finiteAmount(item.amount), 0));
+    const sufficient = allExpenses.length >= 5 && observedDays >= 14 && included.length > 0;
+    const monthlyAmount = sufficient ? round(total / (observedDays / (365.2425 / 12))) : null;
+    const byCategory = Object.create(null);
+    included.forEach(item => {
+      const category = String(item.category || 'Sin categoría');
+      byCategory[category] = (byCategory[category] || 0) + finiteAmount(item.amount);
+    });
+    return {
+      monthlyAmount,
+      totalObserved: total,
+      observedDays,
+      transactionCount: included.length,
+      sufficient,
+      categories: Object.entries(byCategory)
+        .map(([category, amount]) => ({ category, amount: round(amount) }))
+        .sort((a, b) => b.amount - a.amount),
+      note: 'Estimación de categorías habitualmente esenciales en los últimos 90 días. Es editable y no sustituye la confirmación de la persona.'
+    };
+  }
+
   function analyze(input) {
     const data = input || {};
     const now = validDate(data.today) ? data.today : new Date().toISOString().slice(0, 10);
@@ -464,5 +508,5 @@
     };
   }
 
-  return Object.freeze({ analyze });
+  return Object.freeze({ analyze, estimateEssentialMonthlyExpenses });
 });
