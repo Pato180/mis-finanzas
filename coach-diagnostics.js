@@ -194,6 +194,16 @@
     const upcomingExpenseReserve = upcomingExpenseAmount !== null && upcomingExpenseDate &&
       upcomingExpenseDate >= now && upcomingExpenseDate <= addDays(now, 30)
       ? upcomingExpenseAmount : 0;
+    const emergencyFundBalance = answerNumber('emergencyFundBalance');
+    const emergencyTargetMonths = Number(profileAnswers.emergencyFundTargetMonths) > 0
+      ? Number(profileAnswers.emergencyFundTargetMonths) : null;
+    const essentialExpenseBase = declaredEssentialExpenses === null ? actualExpensesLast30Days : declaredEssentialExpenses;
+    const emergencyCoverageMonths = emergencyFundBalance !== null && essentialExpenseBase > 0
+      ? round(emergencyFundBalance / essentialExpenseBase) : null;
+    const emergencyTargetAmount = emergencyTargetMonths !== null && essentialExpenseBase > 0
+      ? round(emergencyTargetMonths * essentialExpenseBase) : null;
+    const emergencyFundGap = emergencyTargetAmount !== null && emergencyFundBalance !== null
+      ? round(Math.max(0, emergencyTargetAmount - emergencyFundBalance)) : null;
 
     const canRecommendMethod = coreEnough && debtCashflowKnown;
     const canEstimateSavingsCapacity = incomeEnough && expenseCapacityEnough && debtCashflowKnown;
@@ -319,8 +329,11 @@
       },
       emergencyFund: {
         status: String(profileAnswers.hasEmergencyFund || 'unknown'),
-        balance: answerNumber('emergencyFundBalance'),
-        targetMonths: String(profileAnswers.emergencyFundTargetMonths || ''),
+        balance: emergencyFundBalance,
+        targetMonths: emergencyTargetMonths,
+        coverageMonths: emergencyCoverageMonths,
+        targetAmount: emergencyTargetAmount,
+        gapToTarget: emergencyFundGap,
         immediatelyAvailable: String(profileAnswers.emergencyFundAvailable || 'unknown'),
         note: 'El fondo de emergencia declarado se mantiene separado de las metas y de los activos registrados.'
       },
