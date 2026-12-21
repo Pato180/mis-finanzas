@@ -283,5 +283,27 @@ assert.equal(declaredOverdue.dimensions.debts.reportedPaymentStatus, 'overdue');
 assert.equal(declaredOverdue.dimensions.debts.declaredTotalBalance, 500);
 assert.equal(declaredOverdue.dimensions.debts.declaredMonthlyPayment, 50);
 
+const essentialEstimate = diagnostics.estimateEssentialMonthlyExpenses([
+  { type: 'expense', date: '2026-10-01', amount: 300, category: 'Vivienda', subcategory: 'Arriendo' },
+  { type: 'expense', date: '2026-10-15', amount: 100, category: 'Alimentación', subcategory: 'Supermercado' },
+  { type: 'expense', date: '2026-11-01', amount: 300, category: 'Vivienda', subcategory: 'Arriendo' },
+  { type: 'expense', date: '2026-11-15', amount: 100, category: 'Alimentación', subcategory: 'Supermercado' },
+  { type: 'expense', date: '2026-12-01', amount: 300, category: 'Vivienda', subcategory: 'Arriendo' },
+  { type: 'expense', date: '2026-12-15', amount: 100, category: 'Alimentación', subcategory: 'Supermercado' },
+  { type: 'expense', date: '2026-12-16', amount: 60, category: 'Alimentación', subcategory: 'Restaurantes' },
+  { type: 'expense', date: '2026-12-17', amount: 30, category: 'Entretenimiento', subcategory: 'Streaming' }
+], '2026-12-21');
+assert.equal(essentialEstimate.sufficient, true);
+assert.equal(essentialEstimate.transactionCount, 6);
+assert.equal(essentialEstimate.totalObserved, 1200);
+assert.ok(essentialEstimate.monthlyAmount > 400 && essentialEstimate.monthlyAmount < 500);
+assert.deepEqual(essentialEstimate.categories.map(item => item.category).sort(), ['Alimentación', 'Vivienda']);
+
+const insufficientEssentialEstimate = diagnostics.estimateEssentialMonthlyExpenses([
+  { type: 'expense', date: '2026-12-20', amount: 20, category: 'Transporte', subcategory: 'Transporte público' }
+], '2026-12-21');
+assert.equal(insufficientEssentialEstimate.sufficient, false);
+assert.equal(insufficientEssentialEstimate.monthlyAmount, null);
+
 console.log('Coach diagnostics tests: OK (incluye respuestas personales, presupuestos y capacidad conservadora).');
 
