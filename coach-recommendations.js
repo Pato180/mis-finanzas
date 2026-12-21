@@ -92,7 +92,9 @@
     const diagnosis = data.diagnosis || {};
     const capacity = diagnosis.capacity || {};
     const frequency = diagnosis.frequency || 'irregular';
-    const savings = data.savingsMethods || (typeof require === 'function' ? require('./savings-methods.js') : null);
+    const savings = data.savingsMethods ||
+      (typeof globalThis !== 'undefined' && globalThis.MisFinanzasSavingsMethods) ||
+      (typeof require === 'function' ? require('./savings-methods.js') : null);
     const liabilities = Array.isArray(data.liabilities) ? data.liabilities : [];
     const goals = Array.isArray(diagnosis.dimensions && diagnosis.dimensions.goals && diagnosis.dimensions.goals.details)
       ? diagnosis.dimensions.goals.details
