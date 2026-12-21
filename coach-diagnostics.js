@@ -145,6 +145,8 @@
       const used = sum(tx, x => x.type === 'expense' && String(x.fundingGoalId ?? '') === id);
       const balance = Math.max(0, round(contributed - used));
       const target = finiteAmount(goal.target);
+      const externalSavings = primary ? answerNumber('goalExternalSavings') : null;
+      const totalProgress = balance + (externalSavings || 0);
       return {
         id,
         title: String(goal.title || 'Meta sin nombre'),
@@ -152,8 +154,9 @@
         contributed,
         used,
         balance,
-        remaining: Math.max(0, round(target - balance)),
-        progress: target > 0 ? Math.min(100, Math.round(balance / target * 100)) : null,
+        externalSavings,
+        remaining: Math.max(0, round(target - totalProgress)),
+        progress: target > 0 ? Math.min(100, Math.round(totalProgress / target * 100)) : null,
         isPrimary: primary,
         priority: primary ? String(profileAnswers.goalPriority || '') : String(goal.coachPriority || ''),
         deadline: primary ? String(profileAnswers.goalDeadline || '') : String(goal.coachDeadline || ''),
