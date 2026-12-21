@@ -23,10 +23,11 @@ function requireFile(relativePath) {
 const htmlPath = path.join(root, 'index.html');
 const recurrencePath = path.join(root, 'recurrence.js');
 const savingsMethodsPath = path.join(root, 'savings-methods.js');
+const coachDiagnosticsPath = path.join(root, 'coach-diagnostics.js');
 const swPath = path.join(root, 'sw.js');
 const manifestPath = path.join(root, 'manifest.webmanifest');
 
-if (!requireFile('index.html') || !requireFile('recurrence.js') || !requireFile('savings-methods.js') || !requireFile('sw.js') || !requireFile('manifest.webmanifest')) {
+if (!requireFile('index.html') || !requireFile('recurrence.js') || !requireFile('savings-methods.js') || !requireFile('coach-diagnostics.js') || !requireFile('sw.js') || !requireFile('manifest.webmanifest')) {
   process.exit(1);
 }
 
@@ -70,6 +71,10 @@ if (!html.includes(recurrenceTag) || html.indexOf(recurrenceTag) > html.indexOf(
 }
 
 const savingsMethodsTag = '<script src="./savings-methods.js"></script>';
+const coachDiagnosticsTag = '<script src="./coach-diagnostics.js"></script>';
+if (!html.includes(coachDiagnosticsTag) || html.indexOf(coachDiagnosticsTag) < html.indexOf(savingsMethodsTag) || html.indexOf(coachDiagnosticsTag) > html.indexOf('<script>')) {
+  fail('index.html debe cargar coach-diagnostics.js después de savings-methods.js y antes del JavaScript principal.');
+}
 if (!html.includes(savingsMethodsTag) || html.indexOf(savingsMethodsTag) > html.indexOf('<script>')) {
   fail('index.html debe cargar savings-methods.js antes del JavaScript principal.');
 }
@@ -144,6 +149,7 @@ for (const [pattern, message] of themeRequirements) {
 
 const coachRequirements = [
   [/function coachData\(\)/, 'index.html debe calcular los datos base del coach en una sola función.'],
+  [/MisFinanzasCoachDiagnostics\.analyze\(/, 'El Coach debe integrar el diagnóstico descriptivo y la evaluación de suficiencia.'],
   [/function tips\(pl,i,o\)/, 'index.html debe incluir el evaluador de reglas del coach.'],
   [/id=["']obIf["']/, 'El alta inicial debe preguntar la frecuencia de ingreso.'],
   [/id=["']pfIf["']/, 'El perfil debe permitir editar la frecuencia de ingreso.'],
@@ -174,6 +180,9 @@ for (const [snippet, message] of goalLifecycleRequirements) {
 }
 
 const sw = fs.readFileSync(swPath, 'utf8');
+if (!sw.includes("'./coach-diagnostics.js'") && !sw.includes('"./coach-diagnostics.js"')) {
+  fail('sw.js debe incluir coach-diagnostics.js en los recursos precargados de la PWA.');
+}
 if (!sw.includes("'./savings-methods.js'") && !sw.includes('"./savings-methods.js"')) {
   fail('sw.js debe incluir savings-methods.js en los recursos precargados de la PWA.');
 }
@@ -211,6 +220,18 @@ if (savingsTests.status !== 0) {
   fail(`Fallaron las pruebas de métodos de ahorro:\\n${savingsTests.stderr || savingsTests.stdout}`);
 } else {
   console.log(savingsTests.stdout.trim());
+}
+
+const coachDiagnosticsCheck = spawnSync(process.execPath, ['--check', coachDiagnosticsPath], { encoding: 'utf8' });
+if (coachDiagnosticsCheck.status !== 0) {
+  fail(`Error de sintaxis en coach-diagnostics.js:\\n${coachDiagnosticsCheck.stderr || coachDiagnosticsCheck.stdout}`);
+}
+
+const coachDiagnosticsTests = spawnSync(process.execPath, [path.join(__dirname, 'coach-diagnostics-tests.js')], { encoding: 'utf8' });
+if (coachDiagnosticsTests.status !== 0) {
+  fail(`Fallaron las pruebas del diagnóstico del Coach:\\n${coachDiagnosticsTests.stderr || coachDiagnosticsTests.stdout}`);
+} else {
+  console.log(coachDiagnosticsTests.stdout.trim());
 }
 
 const swCheck = spawnSync(process.execPath, ['--check', swPath], { encoding: 'utf8' });

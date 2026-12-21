@@ -1,10 +1,11 @@
-const CACHE_NAME = 'mis-finanzas-v18';
+const CACHE_NAME = 'mis-finanzas-v19';
 
 const FILES_TO_CACHE = [
   './',
   './index.html',
   './recurrence.js',
   './savings-methods.js',
+  './coach-diagnostics.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'

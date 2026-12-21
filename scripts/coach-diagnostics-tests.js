@@ -1,0 +1,114 @@
+'use strict';
+
+// Regression coverage for evidence-based, per-dimension sufficiency.
+
+const assert = require('node:assert/strict');
+const diagnostics = require('../coach-diagnostics.js');
+
+const today = '2026-12-21';
+const weeklyData = {
+  today,
+  incomeFrequency: 'semanal',
+  transactions: [
+    { type: 'income', amount: 300, date: '2026-12-01' },
+    { type: 'income', amount: 320, date: '2026-12-15' },
+    { type: 'expense', amount: 40, category: 'Alimentación', date: '2026-12-02' },
+    { type: 'expense', amount: 20, category: 'Transporte', date: '2026-12-05' },
+    { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-09' },
+    { type: 'expense', amount: 15, category: 'Transporte', date: '2026-12-13' },
+    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-18' },
+    { type: 'save', amount: 25, goalId: 'g1', date: '2026-12-19' }
+  ],
+  recurring: [],
+  goals: [{ id: 'g1', title: 'Emergencia', target: 100 }],
+  liabilities: [],
+  assets: []
+};
+const weekly = diagnostics.analyze(weeklyData);
+assert.equal(weekly.overall, 'sufficient');
+assert.equal(weekly.canEstimateSavingsCapacity, true);
+assert.equal(weekly.dimensions.income.status, 'sufficient');
+assert.equal(weekly.dimensions.expenses.status, 'sufficient');
+assert.equal(weekly.dimensions.goals.details[0].balance, 25);
+assert.equal(weekly.dimensions.cashflow.actualIncomeLast30Days, 620);
+assert.equal(weekly.dimensions.cashflow.actualExpensesLast30Days, 160);
+
+const monthly = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  transactions: [
+    { type: 'income', amount: 1200, date: '2026-11-22' },
+    { type: 'income', amount: 1250, date: '2026-12-12' },
+    { type: 'expense', amount: 40, category: 'Alimentación', date: '2026-11-24' },
+    { type: 'expense', amount: 20, category: 'Transporte', date: '2026-11-27' },
+    { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-02' },
+    { type: 'expense', amount: 15, category: 'Transporte', date: '2026-12-09' },
+    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-18' }
+  ],
+  recurring: [],
+  goals: [],
+  liabilities: [],
+  assets: []
+});
+assert.equal(monthly.dimensions.income.status, 'sufficient');
+assert.equal(monthly.dimensions.expenses.status, 'sufficient');
+
+const irregular = diagnostics.analyze({
+  today,
+  incomeFrequency: 'irregular',
+  transactions: [
+    { type: 'income', amount: 100, date: '2026-10-01' },
+    { type: 'income', amount: 150, date: '2026-11-01' },
+    { type: 'income', amount: 120, date: '2026-12-01' },
+    ...Array.from({ length: 6 }, (_, i) => ({ type: 'expense', amount: 10 + i, date: '2026-12-' + String(i + 2).padStart(2, '0') }))
+  ]
+});
+assert.equal(irregular.dimensions.income.status, 'sufficient');
+assert.equal(irregular.dimensions.expenses.status, 'sufficient');
+
+const sparse = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  transactions: [{ type: 'expense', amount: 20, date: today }],
+  recurring: [],
+  goals: [],
+  liabilities: [],
+  assets: []
+});
+assert.equal(sparse.overall, 'partial');
+assert.equal(sparse.canEstimateSavingsCapacity, false);
+assert.equal(sparse.dimensions.income.status, 'insufficient');
+assert.equal(sparse.dimensions.expenses.status, 'partial');
+
+const recurringIncome = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  transactions: [
+    { type: 'expense', amount: 20, date: '2026-11-20' },
+    { type: 'expense', amount: 15, date: '2026-11-25' },
+    { type: 'expense', amount: 30, date: '2026-12-01' },
+    { type: 'expense', amount: 25, date: '2026-12-05' },
+    { type: 'expense', amount: 10, date: '2026-12-10' }
+  ],
+  recurring: [{ type: 'income', amount: 1200, frequency: 'monthly' }],
+  goals: [],
+  liabilities: [],
+  assets: []
+});
+assert.equal(recurringIncome.dimensions.income.status, 'sufficient');
+assert.equal(recurringIncome.dimensions.income.recurringAmountDeclared, 1200);
+
+const debtUnknown = diagnostics.analyze({
+  ...weeklyData,
+  liabilities: [{ id: 'debt-1', name: 'Préstamo' }]
+});
+assert.equal(debtUnknown.dimensions.debts.status, 'partial');
+assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
+assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
+assert.match(debtUnknown.missingInformation.join(' '), /cuotas, intereses y vencimientos/);
+
+const original = JSON.stringify(weeklyData);
+diagnostics.analyze(weeklyData);
+assert.equal(JSON.stringify(weeklyData), original, 'El diagnóstico no debe modificar los datos de entrada.');
+
+console.log('Coach diagnostics tests: OK (frecuencias, suficiencia, categorías, metas, deudas y no mutación).');
