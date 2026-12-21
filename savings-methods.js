@@ -100,7 +100,7 @@
       week,
       weeklyContribution: money(contribution),
       plannedTotal: total,
-      completedWeeks: integer(config.completedWeeks ?? 0, 'Las semanas completadas', 0),
+      completedWeeks: (() => { const completed = integer(config.completedWeeks ?? 0, 'Las semanas completadas', 0); if (completed > 52) throw new RangeError('Las semanas completadas no pueden superar 52.'); return completed; })(),
       note: 'El aporte calculado es una planificación; solo los movimientos registrados cuentan como ahorro realizado.'
     };
   }
@@ -110,7 +110,7 @@
     const target = positive(config.target, 'El monto objetivo');
     const saved = amount(config.saved ?? 0, 'El ahorro acumulado');
     const remaining = money(Math.max(0, target - saved));
-    const periods = integer(config.periodsRemaining, 'Los períodos restantes');
+    const periods = integer(config.periodsRemaining ?? (remaining === 0 ? 0 : undefined), 'Los períodos restantes', remaining === 0 ? 0 : 1);
     const frequency = config.frequency || 'monthly';
     if (!['weekly', 'biweekly', 'monthly'].includes(frequency)) throw new RangeError('La frecuencia debe ser semanal, quincenal o mensual.');
     const contribution = money(remaining / periods);
