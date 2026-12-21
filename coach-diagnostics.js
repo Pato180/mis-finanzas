@@ -58,13 +58,17 @@
     const recentStart = new Date(new Date(now + 'T00:00:00').getTime() - 29 * DAY).toISOString().slice(0, 10);
     const recent = tx.filter(x => x.date >= recentStart && x.date <= now);
     const incomes = recent.filter(x => x.type === 'income');
+    const incomeWindowStart = declared === 'irregular'
+      ? new Date(new Date(now + 'T00:00:00').getTime() - 89 * DAY).toISOString().slice(0, 10)
+      : recentStart;
+    const incomeEvidenceTransactions = tx.filter(x => x.type === 'income' && x.date >= incomeWindowStart && x.date <= now);
     const expenses = recent.filter(x => x.type === 'expense');
     const savings = recent.filter(x => x.type === 'save');
     const recurringIncome = recurring.filter(x => x.type === 'income');
     const recurringExpense = recurring.filter(x => x.type === 'expense');
     const requiredDays = declared === 'semanal' ? 14 : declared === 'mensual' ? 30 : 60;
     const requiredIncomeCount = declared === 'semanal' ? 2 : declared === 'mensual' ? 2 : 3;
-    const incomeEvidence = incomes.length;
+    const incomeEvidence = incomeEvidenceTransactions.length;
     const hasRecurringIncome = recurringIncome.length > 0;
     const incomeEnough = coverageDays >= requiredDays && (incomeEvidence >= requiredIncomeCount || hasRecurringIncome);
     const expenseEnough = coverageDays >= 14 && expenses.length >= 5;
