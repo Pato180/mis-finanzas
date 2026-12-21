@@ -222,5 +222,61 @@ const original = JSON.stringify(weeklyData);
 diagnostics.analyze(weeklyData);
 assert.equal(JSON.stringify(weeklyData), original, 'El diagnóstico no debe modificar los datos de entrada.');
 
-console.log('Coach diagnostics tests: OK (ingresos, gastos, deudas parciales, capacidad, metas, fechas y no mutación).');
+
+const personalized = diagnostics.analyze({
+  ...weeklyData,
+  profileAnswers: {
+    incomeStability: 'variable',
+    usualMinimumIncome: '80',
+    essentialMonthlyExpenses: '200',
+    upcomingExpenseDescription: 'Matrícula',
+    upcomingExpenseAmount: '100',
+    upcomingExpenseDate: '2026-12-25',
+    debtPaymentStatus: 'current',
+    primaryGoalId: 'g1',
+    goalPriority: 'high',
+    goalDeadline: '2027-01-21',
+    goalType: 'need',
+    hasEmergencyFund: 'no',
+    emergencyFundBalance: '0',
+    emergencyFundTargetMonths: '3',
+    emergencyFundAvailable: 'no',
+    externalCash: '150',
+    committedMoney: '40',
+    availableCash: '110',
+    illiquidAssetsValue: 'yes',
+    spendingControl: 'medium',
+    impulseFrequency: 'sometimes',
+    savingsConsistency: 'variable',
+    goalWithdrawals: 'never',
+    goalExternalSavings: '25'
+  },
+  budgets: [{ id: 'b1', category: 'Alimentación', amount: 100, frequency: 'monthly' }]
+});
+assert.equal(personalized.dimensions.income.stability, 'variable');
+assert.equal(personalized.capacity.minimumMonthlyIncome, 346.67);
+assert.equal(personalized.capacity.monthlyIncome, 346.67, 'Los ingresos variables deben planificarse con el mínimo declarado cuando es más conservador.');
+assert.equal(personalized.capacity.monthlyExpenses, 200, 'Los gastos esenciales declarados funcionan como piso conservador.');
+assert.equal(personalized.capacity.upcomingExpenseReserve, 100, 'Un gasto extraordinario fechado dentro de 30 días debe reservarse.');
+assert.equal(personalized.capacity.estimatedMonthlySavingsCapacity, 21.67);
+assert.equal(personalized.dimensions.goals.details[0].isPrimary, true);
+assert.equal(personalized.dimensions.goals.details[0].priority, 'high');
+assert.equal(personalized.dimensions.goals.details[0].deadline, '2027-01-21');
+assert.equal(personalized.dimensions.emergencyFund.status, 'no');
+assert.equal(personalized.dimensions.liquidity.externalCash, 150);
+assert.equal(personalized.dimensions.behavior.impulseFrequency, 'sometimes');
+assert.equal(personalized.dimensions.budgets.details[0].category, 'Alimentación');
+assert.equal(personalized.dimensions.budgets.details[0].status, 'full');
+
+const declaredOverdue = diagnostics.analyze({
+  ...weeklyData,
+  debtStatus: 'known',
+  liabilities: [],
+  profileAnswers: { debtPaymentStatus: 'overdue', debtTotalBalance: '500', debtMonthlyPayment: '50' }
+});
+assert.equal(declaredOverdue.dimensions.debts.reportedPaymentStatus, 'overdue');
+assert.equal(declaredOverdue.dimensions.debts.declaredTotalBalance, 500);
+assert.equal(declaredOverdue.dimensions.debts.declaredMonthlyPayment, 50);
+
+console.log('Coach diagnostics tests: OK (incluye respuestas personales, presupuestos y capacidad conservadora).');
 
