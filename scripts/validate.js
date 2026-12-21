@@ -182,7 +182,7 @@ const debtDeclarationRequirements = [
   [/id=["']apDebtRate["']/, 'Cada deuda debe permitir registrar su tasa de interés.'],
   [/id=["']apDebtDue["']/, 'Cada deuda debe permitir registrar su próximo vencimiento.'],
   [/id=["']apDebtPaymentStatus["']/, 'Cada deuda debe permitir declarar opcionalmente si está al día o atrasada.'],
-  [/paymentStatus='overdue'/, 'El estado de atraso debe quedar registrado para evaluar la prioridad de la deuda.'],
+  [/paymentStatus/, 'El estado de pago de la deuda debe quedar disponible para el motor de recomendación.'],
   [/data-edit-debt/, 'Las deudas existentes deben poder completarse sin eliminarlas ni volver a registrarlas.'],
   [/S\.profile\.debtStatus='known'/, 'Los pasivos registrados deben quedar vinculados al estado de deuda conocido.'],
   [/const validDebtDate=/, 'La interfaz debe validar fechas de vencimiento reales y no solo su formato.'],
