@@ -102,6 +102,7 @@ const debtUnknown = diagnostics.analyze({
 });
 assert.equal(debtUnknown.dimensions.debts.status, 'partial');
 assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
+assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
 assert.match(debtUnknown.missingInformation.join(' '), /cuotas, intereses y vencimientos/);
 
 const original = JSON.stringify(weeklyData);
