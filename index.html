@@ -358,7 +358,7 @@ body[data-theme] nav .bubble i{
 <div id="toast" role="status"></div>
 
 <dialog id="dBudget"><form id="fBudget" onsubmit="return false"><h2 id="budgetTitle">Nuevo presupuesto mensual</h2><small>El presupuesto se renueva según la periodicidad elegida. Te avisaremos al llegar al 80 % y al superarlo, pero nunca se bloquea un gasto.</small><small>Solo se cuentan gastos registrados dentro del período elegido. El saldo no gastado no se acumula ni se considera ahorro automáticamente.</small><label for="budgetCategory">Categoría de gasto</label><select id="budgetCategory" required></select><label for="budgetFrequency">Periodicidad del presupuesto</label><select id="budgetFrequency"><option value="weekly">Semanal (lunes a domingo)</option><option value="monthly">Mensual (mes calendario)</option></select><label for="budgetAmount">Límite ($)</label><input id="budgetAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 150.00"><div class="bt"><button type="button" class="btn sec" data-x>Cancelar</button><button type="submit" class="btn">Guardar presupuesto</button></div></form></dialog>
-<dialog id="dAP"><form onsubmit="return false"><h2>Activos y pasivos</h2><small>Registra lo que tienes (activos) y lo que debes (pasivos). Se usan en el balance de tus reportes.</small><div id="apL"></div><div class="seg"><button type="button" data-k="a" class="on">Activo</button><button type="button" data-k="l">Pasivo</button></div><label for="apK">Tipo</label><select id="apK"></select><label for="apN">Nombre</label><input id="apN" placeholder="Ej. Cuenta de ahorros, Préstamo"><label for="apM">Monto ($)</label><input id="apM" type="number" step="0.01" min="0"><div class="bt"><button type="button" class="btn sec" data-x>Cerrar</button><button type="button" class="btn" id="apAdd">Agregar</button></div></form></dialog>
+<dialog id="dAP"><form onsubmit="return false"><h2>Activos y pasivos</h2><small>Registra lo que tienes y lo que debes. Esta declaración ayuda al diagnóstico financiero; no modifica tus movimientos.</small><section id="debtDeclaration"><label for="debtStatusInput">¿Cuál es tu situación actual respecto a las deudas?</label><select id="debtStatusInput"><option value="unknown">Aún no lo he confirmado</option><option value="none">No tengo deudas</option><option value="known">Sí tengo deudas</option></select><small>Si tienes deudas, registra el saldo, la cuota mensual, la tasa de interés y la fecha de vencimiento de cada una. Si no conoces algún dato, no lo inventes: el diagnóstico indicará que falta información.</small></section><div id="apL"></div><div class="seg"><button type="button" data-k="a" class="on">Activo</button><button type="button" data-k="l">Pasivo</button></div><label for="apK">Tipo</label><select id="apK"></select><label for="apN">Nombre</label><input id="apN" placeholder="Ej. Cuenta de ahorros, Préstamo"><label for="apM">Saldo actual / monto ($)</label><input id="apM" type="number" step="0.01" min="0"><div id="apDebtDetails" hidden><label for="apDebtPayment">Cuota mensual ($)</label><input id="apDebtPayment" type="number" step="0.01" min="0"><label for="apDebtRate">Tasa de interés anual (%)</label><input id="apDebtRate" type="number" step="0.01" min="0"><label for="apDebtDue">Próximo vencimiento</label><input id="apDebtDue" type="date"></div><div class="bt"><button type="button" class="btn sec" data-x>Cerrar</button><button type="button" class="btn" id="apAdd">Agregar</button><button type="button" class="btn" id="apSaveDebtStatus">Guardar declaración</button></div></form></dialog>
 <dialog id="dEx"><form onsubmit="return false"><h2 id="exT">Descargar</h2><small>¿Qué período quieres descargar?</small><div class="seg"><button type="button" data-p="mes" class="on">Un mes</button><button type="button" data-p="anio">Todo el año</button></div>
 <div id="exM"><label for="exMs">Mes y año</label><input id="exMs" type="month"><label for="exF">Estilo</label><select id="exF"><option value="banco">Estado de cuenta (como el banco)</option><option value="libro">Libro contable por meses</option></select></div>
 <div id="exY" hidden><label for="exYs">Año</label><select id="exYs"></select><small>El año se descarga como libro contable: cada mes con su saldo del mes pasado, sus movimientos, la sumatoria y el total.</small></div>
@@ -1062,13 +1062,69 @@ const exMode=p=>{exP=p;$('exM').hidden=p!=='mes';$('exY').hidden=p!=='anio';docu
 function openEx(k){exK=k;$('exT').textContent='Descargar '+(k==='xlsx'?'Excel':'PDF');$('exMs').value=$('mSel').value||ymd(new Date()).slice(0,7);const ys=[...new Set(S.tx.map(x=>x.date.slice(0,4)).concat(ymd(new Date()).slice(0,4)))].sort().reverse();$('exYs').innerHTML=ys.map(y=>'<option>'+y+'</option>').join('');exMode('mes');$('dEx').showModal()}
 $('csv').onclick=()=>openEx('xlsx');$('pdf').onclick=()=>openEx('pdf');document.querySelectorAll('#dEx .seg button').forEach(b=>b.onclick=()=>exMode(b.dataset.p));
 $('exGo').onclick=()=>{const y=exP==='anio',ym=y?$('exYs').value+'-01':$('exMs').value;if(!ym||ym.length<7)return toast('Elige el mes y el año');$('dEx').close();exp(exK==='xlsx'?mkXlsx:mkPdf,exK==='xlsx'?csvOld:()=>window.print(),ym,y?'libro':$('exF').value,y?$('exYs').value:false)};
-// ===== Activos y pasivos del perfil activo
-let apk='a';const apFill=()=>{$('apK').innerHTML=(apk==='a'?AK:LK).map(x=>'<option>'+x+'</option>').join('');document.querySelectorAll('#dAP .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===apk))},
-apList=()=>{const f=(l,k)=>l.map(x=>'<div class="fr"><div><b>'+esc(x.name)+'</b><small>'+esc(x.kind)+'</small></div><span class="'+(k==='a'?'in':'out')+'">'+m(x.amount)+'</span><button class="lnk" type="button" data-id="'+x.id+'" data-k="'+k+'" aria-label="Eliminar">✕</button></div>').join('');$('apL').innerHTML=(S.assets.length||S.liabs.length)?f(S.assets,'a')+f(S.liabs,'l'):'<p class="empty">Aún no registras activos ni pasivos.</p>'};
-$('apOpen').onclick=()=>{$('dPf').close();apk='a';apFill();apList();$('dAP').showModal()};
+// ===== Activos, pasivos y declaración explícita de deudas
+let apk='a';
+const apFill=()=>{
+ $('apK').innerHTML=(apk==='a'?AK:LK).map(x=>'<option>'+x+'</option>').join('');
+ document.querySelectorAll('#dAP .seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===apk));
+ $('apDebtDetails').hidden=apk!=='l';
+ $('apDebtPayment').required=apk==='l';$('apDebtRate').required=apk==='l';$('apDebtDue').required=apk==='l';
+},
+apList=()=>{
+ const f=(l,k)=>l.map(x=>{
+  const debtDetails=k==='l'&&Number.isFinite(Number(x.monthlyPayment))&&x.monthlyPayment!==undefined&&Number.isFinite(Number(x.interestRate))&&x.interestRate!==undefined&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x.dueDate||'');
+  return '<div class="fr"><div><b>'+esc(x.name)+'</b><small>'+esc(x.kind)+(k==='l'?(debtDetails?' · Datos completos':' · Faltan datos de deuda'):'')+'</small></div><span class="'+(k==='a'?'in':'out')+'">'+m(x.amount)+'</span>'+(k==='l'?'<button class="lnk" type="button" data-edit-debt="'+esc(x.id)+'">Completar datos</button>':'')+'<button class="lnk" type="button" data-id="'+esc(x.id)+'" data-k="'+k+'" aria-label="Eliminar">✕</button></div>';
+ }).join('');
+ $('apL').innerHTML=(S.assets.length||S.liabs.length)?f(S.assets,'a')+f(S.liabs,'l'):'<p class="empty">Aún no registras activos ni pasivos.</p>';
+},
+debtStatusValue=()=>['none','known','unknown'].includes(S.profile.debtStatus)?S.profile.debtStatus:'unknown';
+$('apOpen').onclick=()=>{
+ $('dPf').close();apk='a';apFill();apList();
+ $('debtStatusInput').value=debtStatusValue();
+ $('apN').value=$('apM').value=$('apDebtPayment').value=$('apDebtRate').value=$('apDebtDue').value='';
+ $('dAP').showModal();
+};
 document.querySelectorAll('#dAP .seg button').forEach(b=>b.onclick=()=>{apk=b.dataset.k;apFill()});
-$('apAdd').onclick=()=>{const n=$('apN').value.trim(),v=+$('apM').value;if(!n||!(v>0))return alert('Escribe un nombre y un monto mayor a 0');const before=snapshotState();(apk==='a'?S.assets:S.liabs).push({id:'x'+Date.now(),name:n,kind:$('apK').value,amount:v});if(!save()){restoreState(before);apList();return}$('apN').value=$('apM').value='';apList();toast('Registro guardado')};
-$('apL').onclick=e=>{const id=e.target.dataset.id;if(!id)return;const before=snapshotState();if(e.target.dataset.k==='a')S.assets=S.assets.filter(x=>String(x.id)!==String(id));else S.liabs=S.liabs.filter(x=>String(x.id)!==String(id));if(!save()){restoreState(before);apList();return}apList();toast('Registro eliminado')};
+$('apSaveDebtStatus').onclick=()=>{
+ const status=$('debtStatusInput').value;
+ if(status==='none'&&S.liabs.length)return alert('Tienes pasivos registrados. Elimínalos solo si ya no existen o declara que sí tienes deudas; no se borrará ninguno automáticamente.');
+ const before=snapshotState();S.profile.debtStatus=status;
+ if(!save()){restoreState(before);return alert('No se pudo guardar la declaración. Tus datos anteriores se conservaron.')}
+ toast('Declaración de deudas guardada');
+};
+$('apAdd').onclick=()=>{
+ const n=$('apN').value.trim(),v=+$('apM').value;
+ if(!n||!(v>0))return alert('Escribe un nombre y un saldo mayor a 0');
+ const item={id:'x'+Date.now(),name:n,kind:$('apK').value,amount:v};
+ if(apk==='l'){
+  const payment=$('apDebtPayment').value,rate=$('apDebtRate').value,due=$('apDebtDue').value;
+  if(payment===''||rate===''||!due)return alert('Para completar la deuda registra cuota mensual, tasa de interés y vencimiento. Si no conoces algún dato, déjalo pendiente y completa primero la declaración.');
+  if(!Number.isFinite(Number(payment))||Number(payment)<0||!Number.isFinite(Number(rate))||Number(rate)<0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(due))return alert('Revisa los datos de la deuda.');
+  Object.assign(item,{monthlyPayment:Number(payment),interestRate:Number(rate),dueDate:due});
+ }
+ const before=snapshotState();(apk==='a'?S.assets:S.liabs).push(item);
+ if(apk==='l')S.profile.debtStatus='known';
+ if(!save()){restoreState(before);apList();return}
+ $('apN').value=$('apM').value=$('apDebtPayment').value=$('apDebtRate').value=$('apDebtDue').value='';
+ apList();$('debtStatusInput').value=debtStatusValue();toast('Registro guardado');
+};
+$('apL').onclick=e=>{
+ const edit=e.target.dataset.editDebt;
+ if(edit){
+  const item=S.liabs.find(x=>String(x.id)===String(edit));if(!item)return;
+  const payment=prompt('Cuota mensual ($):',item.monthlyPayment??'');if(payment===null)return;
+  const rate=prompt('Tasa de interés anual (%):',item.interestRate??'');if(rate===null)return;
+  const due=prompt('Fecha del próximo vencimiento (AAAA-MM-DD):',item.dueDate||'');if(due===null)return;
+  if(payment.trim()===''||rate.trim()===''||!Number.isFinite(Number(payment))||Number(payment)<0||!Number.isFinite(Number(rate))||Number(rate)<0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(due))return alert('Los datos no son válidos. No se modificó el registro.');
+  const before=snapshotState();Object.assign(item,{monthlyPayment:Number(payment),interestRate:Number(rate),dueDate:due});S.profile.debtStatus='known';
+  if(!save()){restoreState(before);return alert('No se pudieron guardar los modificaciones. Se conservaron los datos anteriores.')}
+  $('debtStatusInput').value=debtStatusValue();apList();toast('Datos de deuda actualizados');return;
+ }
+ const id=e.target.dataset.id;if(!id)return;const before=snapshotState();
+ if(e.target.dataset.k==='a')S.assets=S.assets.filter(x=>String(x.id)!==String(id));
+ else S.liabs=S.liabs.filter(x=>String(x.id)!==String(id));
+ if(!save()){restoreState(before);apList();return}apList();$('debtStatusInput').value=debtStatusValue();toast('Registro eliminado');
+};
 
 moveNav(true);addEventListener('resize',()=>moveNav(true));
 lock();
