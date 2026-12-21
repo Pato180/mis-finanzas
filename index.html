@@ -1010,7 +1010,9 @@ function coachFieldHtml(field){
  if(field.id==='essentialMonthlyExpenses'&&seeded){
   const estimate=MisFinanzasCoachDiagnostics.estimateEssentialMonthlyExpenses(S.tx,new Date().toISOString().slice(0,10));
   const names=(estimate.categories||[]).slice(0,5).map(item=>item.category).join(', ');
-  helper='<small>Estimación automática a partir de '+estimate.transactionCount+' gastos registrados durante '+estimate.observedDays+' días. Categorías consideradas: '+esc(names||'gastos esenciales')+'. Puedes corregir el monto antes de continuar.</small>';
+  helper=String(value)===String(seed.essentialMonthlyExpenses)
+   ?'<small>Estimación automática a partir de '+estimate.transactionCount+' gastos registrados durante '+estimate.observedDays+' días. Categorías consideradas: '+esc(names||'gastos esenciales')+'. Puedes corregir el monto antes de continuar.</small>'
+   :'<small>Conservamos el monto que habías indicado. Como referencia, tus registros actuales estiman '+esc(String(estimate.monthlyAmount))+' al mes en estas categorías: '+esc(names||'gastos esenciales')+'. Puedes mantenerlo o corregirlo.</small>';
  }
  return '<div class="coach-question"><label for="coachQ_'+field.id+'">'+esc(field.label)+'</label>'+control+helper+'</div>';
 }
