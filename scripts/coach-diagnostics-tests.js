@@ -1,6 +1,7 @@
 'use strict';
 
 // Regression coverage for evidence-based, per-dimension sufficiency.
+// Includes temporal boundaries, forecast-versus-actual separation, and explicit debt disclosure.
 
 const assert = require('node:assert/strict');
 const diagnostics = require('../coach-diagnostics.js');
