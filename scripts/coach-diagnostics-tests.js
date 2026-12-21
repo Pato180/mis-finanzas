@@ -32,9 +32,21 @@ assert.equal(weekly.dimensions.cashflow.actualIncomeLast30Days, 620);
 assert.equal(weekly.dimensions.cashflow.actualExpensesLast30Days, 160);
 
 const monthly = diagnostics.analyze({
-  ...weeklyData,
+  today,
   incomeFrequency: 'mensual',
-  transactions: weeklyData.transactions.map(x => ({ ...x, date: x.date.replace('2026-12-', '2026-11-') }))
+  transactions: [
+    { type: 'income', amount: 1200, date: '2026-11-22' },
+    { type: 'income', amount: 1250, date: '2026-12-12' },
+    { type: 'expense', amount: 40, category: 'Alimentación', date: '2026-11-24' },
+    { type: 'expense', amount: 20, category: 'Transporte', date: '2026-11-27' },
+    { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-02' },
+    { type: 'expense', amount: 15, category: 'Transporte', date: '2026-12-09' },
+    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-18' }
+  ],
+  recurring: [],
+  goals: [],
+  liabilities: [],
+  assets: []
 });
 assert.equal(monthly.dimensions.income.status, 'sufficient');
 assert.equal(monthly.dimensions.expenses.status, 'sufficient');
