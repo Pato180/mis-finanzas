@@ -987,6 +987,8 @@ function coachSeedAnswers(){
  const overdue=liabs.some(x=>x.paymentStatus==='overdue')?'overdue':liabs.length&&liabs.every(x=>x.paymentStatus==='current')?'current':'unknown';
  const seed={incomeFrequency};
  if(minimumIncome>0)seed.usualMinimumIncome=String(Math.round(minimumIncome*100)/100);
+ const essentialEstimate=MisFinanzasCoachDiagnostics.estimateEssentialMonthlyExpenses(S.tx,new Date().toISOString().slice(0,10));
+ if(essentialEstimate.sufficient&&essentialEstimate.monthlyAmount!==null)seed.essentialMonthlyExpenses=String(essentialEstimate.monthlyAmount);
  if(debtStatus)seed.debtStatus=debtStatus;
  if(liabs.length)seed.debtTotalBalance=String(coachMoneyTotal(liabs,'amount'));
  if(liabs.length&&knownPayments)seed.debtMonthlyPayment=String(coachMoneyTotal(liabs,'monthlyPayment'));
@@ -998,8 +1000,14 @@ function coachFieldHtml(field){
  let control='';
  if(field.type==='select'){const options=field.id==='primaryGoalId'?S.goals.map(g=>[String(g.id),String(g.title||'Meta')]):(field.options||[]);control='<select id="coachQ_'+field.id+'"><option value="">No lo sé / Prefiero dejarlo sin responder</option>'+(options).map(o=>'<option value="'+esc(o[0])+'" '+(String(value)===String(o[0])?'selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';}
  else control='<input id="coachQ_'+field.id+'" type="'+field.type+'" '+(field.type==='number'?'min="0" step="0.01" inputmode="decimal"':'')+' value="'+esc(value)+'" placeholder="'+esc(field.placeholder||'')+'">';
- const seeded=Object.prototype.hasOwnProperty.call(coachSeedAnswers(),field.id);
- return '<div class="coach-question"><label for="coachQ_'+field.id+'">'+esc(field.label)+'</label>'+control+(seeded?'<small>Precargado con información de tu perfil o registros. Puedes modificarlo.</small>':'<small>Respuesta opcional. Si no conoces el dato, puedes dejarlo vacío.</small>')+'</div>';
+ const seed=coachSeedAnswers(),seeded=Object.prototype.hasOwnProperty.call(seed,field.id);
+ let helper=seeded?'<small>Precargado con información de tu perfil o registros. Puedes modificarlo.</small>':'<small>Respuesta opcional. Si no conoces el dato, puedes dejarlo vacío.</small>';
+ if(field.id==='essentialMonthlyExpenses'&&seeded){
+  const estimate=MisFinanzasCoachDiagnostics.estimateEssentialMonthlyExpenses(S.tx,new Date().toISOString().slice(0,10));
+  const names=(estimate.categories||[]).slice(0,5).map(item=>item.category).join(', ');
+  helper='<small>Estimación automática a partir de '+estimate.transactionCount+' gastos registrados durante '+estimate.observedDays+' días. Categorías consideradas: '+esc(names||'gastos esenciales')+'. Puedes corregir el monto antes de continuar.</small>';
+ }
+ return '<div class="coach-question"><label for="coachQ_'+field.id+'">'+esc(field.label)+'</label>'+control+helper+'</div>';
 }
 function coachCaptureBlock(){
  const block=COACH_QUESTION_BLOCKS[coachQIndex],seed=coachSeedAnswers();
@@ -1008,7 +1016,7 @@ function coachCaptureBlock(){
   const value=el.value.trim();coachQAnswers[f.id]=value;
   const inferred=(f.id==='incomeFrequency'&&!['semanal','mensual','irregular'].includes(S.profile.incomeFrequency))||(f.id==='debtStatus'&&!['none','known','unknown'].includes(S.profile.debtStatus));
   const source=!value?'unknown':Object.prototype.hasOwnProperty.call(seed,f.id)&&String(seed[f.id])===value
-   ?(inferred||['usualMinimumIncome','debtTotalBalance','debtMonthlyPayment'].includes(f.id)?'calculated':'registered')
+   ?(inferred||['usualMinimumIncome','debtTotalBalance','debtMonthlyPayment','essentialMonthlyExpenses'].includes(f.id)?'calculated':'registered')
    :'user_declared';
   coachQMeta[f.id]={source,updatedAt:new Date().toISOString()};
  });
@@ -1030,7 +1038,7 @@ function coachRenderQuestionnaire(){
  $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
 }
 function coachOpenQuestionnaire(){
- coachQAnswers=Object.assign({},S.profile.coachDiagnosisAnswers||{},coachSeedAnswers(),S.profile.coachDiagnosisDraft||{});
+ coachQAnswers=Object.assign({},coachSeedAnswers(),S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{});
  coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
@@ -1048,16 +1056,27 @@ function coachSaveMode(mode){
  if(!save()){restoreState(before);return false}
  render();return true;
 }
+function coachSetupAlreadyCompleted(profile){
+ const p=profile||{};
+ return Number(p.coachSetupVersion)>=COACH_SETUP_VERSION||p.coachSetupStatus==='completed'||
+  (p.coachMode==='personalized'&&p.coachDiagnosisAnswers&&Object.keys(p.coachDiagnosisAnswers).length>0);
+}
 function maybeCoachSetup(){
- if(!PID||!S.profile||Number(S.profile.coachSetupVersion)>=COACH_SETUP_VERSION)return;
+ if(!PID||!S.profile||coachSetupAlreadyCompleted(S.profile))return;
+ if(!Number(S.profile.coachSetupVersion)&&S.profile.coachMode==='personalized'&&S.profile.coachDiagnosisAnswers&&Object.keys(S.profile.coachDiagnosisAnswers).length){
+  S.profile.coachSetupVersion=COACH_SETUP_VERSION;S.profile.coachSetupStatus='completed';save();return;
+ }
  if($('dCoachSetup').open||$('dCoachQuestionnaire').open)return;
  setTimeout(()=>{
-  if(!PID||!S.profile||Number(S.profile.coachSetupVersion)>=COACH_SETUP_VERSION)return;
+  if(!PID||!S.profile||coachSetupAlreadyCompleted(S.profile))return;
   if(S.profile.coachMode==='personalized'&&S.profile.coachSetupStatus==='pending')coachOpenQuestionnaire();
   else if(!$('dCoachSetup').open)$('dCoachSetup').showModal();
  },180);
 }
 $('coachModePersonalized').onclick=()=>{
+ if(S.profile&&S.profile.coachMode==='personalized'&&coachSetupAlreadyCompleted(S.profile)){
+  $('dCoachSetup').close();coachOpenQuestionnaire();return;
+ }
  if(!coachSaveMode('personalized'))return alert('No se pudo guardar tu elección. Tus datos anteriores se conservaron.');
  $('dCoachSetup').close();coachOpenQuestionnaire();
 };
@@ -1072,7 +1091,8 @@ $('coachSetupCancel').onclick=()=>{
 $('coachProfileSettings').onclick=()=>{
  $('dPf').close();
  if(!S.profile)return;
- $('dCoachSetup').showModal();
+ if(S.profile.coachMode==='personalized'&&coachSetupAlreadyCompleted(S.profile))coachOpenQuestionnaire();
+ else $('dCoachSetup').showModal();
 };
 $('coachQPrev').onclick=()=>{
  coachCaptureBlock();if(!coachSaveDraft())return alert('No se pudo guardar el avance. Inténtalo de nuevo.');
