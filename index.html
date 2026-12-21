@@ -1013,7 +1013,7 @@ function coachRenderQuestionnaire(){
  $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
 }
 function coachOpenQuestionnaire(){
- coachQAnswers=Object.assign({},coachSeedAnswers(),S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{});
+ coachQAnswers=Object.assign({},S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{},coachSeedAnswers());
  coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
@@ -1086,7 +1086,7 @@ $('coachQCancel').onclick=()=>{
 };
 
 function openProfileDialog(){try{if(!PID||!S.profile){alert('No se pudo cargar el perfil activo. Sal y vuelve a entrar con tu PIN; tus datos no se han borrado.');return}const d=$('dPf');if(!d){alert('No se encontró la ventana de Perfil. Recarga la página e inténtalo de nuevo.');return}$('pfP').value='';$('bioOn').textContent=bioId()?'Quitar huella o rostro':'Activar huella o rostro';$('pfN').value=S.profile.username||'';$('pfPn').value=S.profile.pref||'';$('pfAg').value=S.profile.age||'';$('pfTextSize').value=S.profile.textSize||'auto';$('pfGe').value=S.profile.gender||'no';$('pfColorTheme').value=S.profile.colorTheme||'auto';$('pfCs').value=S.profile.coach||'cercano';$('pfIf').value=S.profile.incomeFrequency||(S.rec.some(r=>r.type==='income'&&r.frequency==='weekly')?'semanal':S.rec.some(r=>r.type==='income')?'mensual':'irregular');$('pfO').value=S.profile.occ||'estudiante';$('pfS').value=S.profile.salary||'';$('pfPayDate').value=S.profile.salaryPayDate||(S.rec.find(r=>r.id==='salary')||{}).since||'';$('pfO').dispatchEvent(new Event('change'));$('pfIf').dispatchEvent(new Event('change'));$('pfB').value=S.profile.initialBalance||0;if(!d.open)d.showModal()}catch(err){console.error('No se pudo abrir Perfil:',err);alert('No se pudo abrir Perfil. Error: '+(err&&err.message?err.message:String(err))+'. Tus datos no se han borrado.')}}$('prof').onclick=openProfileDialog;$('prof').addEventListener('click',()=>{if(!$('dPf').open)openProfileDialog()});
-$('fPf').onsubmit=async e=>{e.preventDefault();const profileBefore=snapshotState(),registryBefore=regLoad(),pn=$('pfP').value;if(pn){if(!pinOk(pn))return alert('El PIN debe tener 4 números');if(await pinTaken(pn,PID))return alert('Ese PIN ya está en uso por otro perfil. Elige uno distinto.');let h;try{h=await hashPin(pn)}catch(e){return alert(e.message)}if(!regUpd(PID,p=>{p.pin=h}))return alert('No se pudo guardar el nuevo PIN. No se cambiaron tus datos.');}S.profile.username=$('pfN').value.trim();regUpd(PID,p=>{p.name=S.profile.username});S.profile.pref=$('pfPn').value.trim();S.profile.age=+$('pfAg').value||'';S.profile.textSize=$('pfTextSize').value;S.profile.gender=$('pfGe').value;S.profile.colorTheme=$('pfColorTheme').value;S.profile.coach=$('pfCs').value;S.profile.incomeFrequency=$('pfIf').value;S.profile.initialBalance=+$('pfB').value||0;S.profile.occ=$('pfO').value;S.profile.salary=+$('pfS').value||0;S.profile.salaryPayDate=$('pfPayDate').value||S.profile.salaryPayDate||'';setSalary();autoPost();if(!save()){restoreState(profileBefore);regSave(registryBefore);render();return}$('dPf').close();render()};
+$('fPf').onsubmit=async e=>{e.preventDefault();const profileBefore=snapshotState(),registryBefore=regLoad(),pn=$('pfP').value;if(pn){if(!pinOk(pn))return alert('El PIN debe tener 4 números');if(await pinTaken(pn,PID))return alert('Ese PIN ya está en uso por otro perfil. Elige uno distinto.');let h;try{h=await hashPin(pn)}catch(e){return alert(e.message)}if(!regUpd(PID,p=>{p.pin=h}))return alert('No se pudo guardar el nuevo PIN. No se cambiaron tus datos.');}S.profile.username=$('pfN').value.trim();regUpd(PID,p=>{p.name=S.profile.username});S.profile.pref=$('pfPn').value.trim();S.profile.age=+$('pfAg').value||'';S.profile.textSize=$('pfTextSize').value;S.profile.gender=$('pfGe').value;S.profile.colorTheme=$('pfColorTheme').value;S.profile.coach=$('pfCs').value;S.profile.incomeFrequency=$('pfIf').value;if(S.profile.coachDiagnosisAnswers)S.profile.coachDiagnosisAnswers.incomeFrequency=S.profile.incomeFrequency;S.profile.initialBalance=+$('pfB').value||0;S.profile.occ=$('pfO').value;S.profile.salary=+$('pfS').value||0;S.profile.salaryPayDate=$('pfPayDate').value||S.profile.salaryPayDate||'';setSalary();autoPost();if(!save()){restoreState(profileBefore);regSave(registryBefore);render();return}$('dPf').close();render()};
 let wt=0;$('wipe').onclick=()=>{const b=$('wipe');if(!wt){b.textContent='Toca otra vez para borrar este perfil';wt=setTimeout(()=>{wt=0;b.textContent='Borrar este perfil y sus datos'},4000);return}clearTimeout(wt);wt=0;b.textContent='Borrar este perfil y sus datos';const id=PID;if(!removeProfile(id))return alert('No se pudo borrar todo el perfil de forma segura. No cierres la página e inténtalo de nuevo.');$('dPf').close();lock()};
 const render0=()=>{$('coachIncome').hidden=true;$('coachIncome').textContent='';$('tips').innerHTML='';$('coachSavingsRecommendation').innerHTML='';$('coachProfileInsights').innerHTML='';$('lst').innerHTML='';$('gl').innerHTML='';$('budgetList').innerHTML='';$('budgetCards').innerHTML='';$('budgetTable').innerHTML=''};
 function obShow(n){for(let i=1;i<=6;i++)$('ob'+i).hidden=n!==i;$('obSt').textContent='Paso '+n+' de 6 · '+(n===1?'Primero, cuéntanos tu nombre y edad.':n===2?'Personaliza la forma en que tu coach se dirigirá a ti.':n===3?'Cuéntanos sobre tu ocupación y tus ingresos.':n===4?'Indica si tienes una meta de ahorro o dinero disponible.':n===5?'Conoce cómo funciona el PIN de acceso.':'Crea y confirma tu PIN de cuatro números.');if(n>=2){const age=Number($('obAg').value)||0;document.body.classList.toggle('age-readable-50',age>=50&&age<60);document.body.classList.toggle('age-readable-60',age>=60&&age<70);document.body.classList.toggle('age-readable-70',age>=70)}}
@@ -1346,7 +1346,7 @@ document.querySelectorAll('#dAP .seg button').forEach(b=>b.onclick=()=>{apk=b.da
 $('apSaveDebtStatus').onclick=()=>{
  const status=$('debtStatusInput').value;
  if(status==='none'&&S.liabs.length)return alert('Tienes pasivos registrados. Elimínalos solo si ya no existen o declara que sí tienes deudas; no se borrará ninguno automáticamente.');
- const before=snapshotState();S.profile.debtStatus=status;
+ const before=snapshotState();S.profile.debtStatus=status;if(S.profile.coachDiagnosisAnswers)S.profile.coachDiagnosisAnswers.debtStatus=status;
  if(!save()){restoreState(before);return alert('No se pudo guardar la declaración. Tus datos anteriores se conservaron.')}
  toast('Declaración de deudas guardada');
 };
@@ -1364,7 +1364,7 @@ $('apAdd').onclick=()=>{
   if(due!=='')item.dueDate=due;const paymentStatus=$('apDebtPaymentStatus').value;if(['current','overdue'].includes(paymentStatus))item.paymentStatus=paymentStatus;
  }
  const before=snapshotState();(apk==='a'?S.assets:S.liabs).push(item);
- if(apk==='l')S.profile.debtStatus='known';
+ if(apk==='l'){S.profile.debtStatus='known';if(S.profile.coachDiagnosisAnswers)S.profile.coachDiagnosisAnswers.debtStatus='known'}
  if(!save()){restoreState(before);apList();return}
  $('apN').value=$('apM').value=$('apDebtPayment').value=$('apDebtRate').value=$('apDebtDue').value='';$('apDebtPaymentStatus').value='unknown';
  apList();$('debtStatusInput').value=debtStatusValue();toast('Registro guardado');
@@ -1383,7 +1383,7 @@ $('apL').onclick=e=>{
   if(payment.trim()==='')delete item.monthlyPayment;else item.monthlyPayment=Number(payment);
   if(rate.trim()==='')delete item.interestRate;else item.interestRate=Number(rate);
   if(due.trim()==='')delete item.dueDate;else item.dueDate=due;if(paymentStatus.trim()==='')delete item.paymentStatus;else item.paymentStatus=paymentStatus.trim();
-  S.profile.debtStatus='known';
+  S.profile.debtStatus='known';if(S.profile.coachDiagnosisAnswers)S.profile.coachDiagnosisAnswers.debtStatus='known';
   if(!save()){restoreState(before);return alert('No se pudieron guardar las modificaciones. Se conservaron los datos anteriores.')}
   $('debtStatusInput').value=debtStatusValue();apList();toast('Datos de deuda actualizados');return;
  }
