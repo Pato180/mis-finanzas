@@ -174,7 +174,7 @@ for (const [snippet, message] of goalLifecycleRequirements) {
 }
 
 const sw = fs.readFileSync(swPath, 'utf8');
-if (!/['"]\\.\\/savings-methods\\.js['"]/.test(sw)) {
+if (!sw.includes("'./savings-methods.js'") && !sw.includes('"./savings-methods.js"')) {
   fail('sw.js debe incluir savings-methods.js en los recursos precargados de la PWA.');
 }
 if (!/key\.startsWith\(['"]mis-finanzas-['"]\)\s*&&\s*key\s*!==\s*CACHE_NAME/.test(sw)) {
