@@ -984,6 +984,7 @@ function coachSaveMode(mode){
   S.profile.coachSetupVersion=COACH_SETUP_VERSION;
   S.profile.coachSetupStatus='completed';
  }else{
+  S.profile.coachSetupVersion=0;
   S.profile.coachSetupStatus='pending';
  }
  if(!save()){restoreState(before);return false}
