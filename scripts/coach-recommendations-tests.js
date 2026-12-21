@@ -162,4 +162,25 @@ assert.equal(prioritizedGoal.methods.find(x => x.id === 'goal-based').goal.id, '
 assert.equal(prioritizedGoal.methods.find(x => x.id === 'goal-based').goal.periods, 3, 'Debe calcular las aportaciones usando el plazo declarado.');
 assert.ok(prioritizedGoal.methods.find(x => x.id === 'goal-based').reasons.some(x => /Prioridad declarada: alta/.test(x)));
 
+
+
+// Simula la carga real del navegador: scripts clásicos, sin CommonJS ni require().
+const fs = require('node:fs');
+const vm = require('node:vm');
+const browserContext = vm.createContext({ console });
+vm.runInContext(fs.readFileSync(require.resolve('../savings-methods.js'), 'utf8'), browserContext);
+vm.runInContext(fs.readFileSync(require.resolve('../coach-recommendations.js'), 'utf8'), browserContext);
+assert.equal(typeof browserContext.MisFinanzasSavingsMethods, 'object');
+assert.equal(typeof browserContext.MisFinanzasCoachRecommendations, 'object');
+const browserResult = browserContext.MisFinanzasCoachRecommendations.evaluate({
+  diagnosis: diagnosis({ dimensions: { debts: { assessment: 'none' }, goals: { details: [] } } }),
+  liabilities: []
+});
+assert.equal(browserResult.status, 'ready', 'El Coach debe cargar las fórmulas desde globalThis en navegador, sin require().');
+assert.equal(browserResult.methods.length, 4, 'Los cuatro métodos deben evaluarse en navegador.');
+assert.deepEqual(
+  Array.from(browserResult.methods, method => method.id).sort(),
+  ['50-30-20', '52-weeks', '70-20-10', 'goal-based'].sort()
+);
+
 console.log('Coach recommendation tests: OK (incluye atrasos declarados y prioridades/plazos de metas).');
