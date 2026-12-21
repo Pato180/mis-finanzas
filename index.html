@@ -989,6 +989,11 @@ function coachSeedAnswers(){
  if(minimumIncome>0)seed.usualMinimumIncome=String(Math.round(minimumIncome*100)/100);
  const essentialEstimate=MisFinanzasCoachDiagnostics.estimateEssentialMonthlyExpenses(S.tx,new Date().toISOString().slice(0,10));
  if(essentialEstimate.sufficient&&essentialEstimate.monthlyAmount!==null)seed.essentialMonthlyExpenses=String(essentialEstimate.monthlyAmount);
+ const suggestedGoal=(Array.isArray(S.goals)?S.goals:[]).find(goal=>goal&&Number(goal.target)>0)||null;
+ if(suggestedGoal)seed.primaryGoalId=String(suggestedGoal.id);
+ if(suggestedGoal&&suggestedGoal.coachPriority)seed.goalPriority=String(suggestedGoal.coachPriority);
+ if(suggestedGoal&&suggestedGoal.coachDeadline)seed.goalDeadline=String(suggestedGoal.coachDeadline);
+ if(suggestedGoal&&suggestedGoal.coachType)seed.goalType=String(suggestedGoal.coachType);
  if(debtStatus)seed.debtStatus=debtStatus;
  if(liabs.length)seed.debtTotalBalance=String(coachMoneyTotal(liabs,'amount'));
  if(liabs.length&&knownPayments)seed.debtMonthlyPayment=String(coachMoneyTotal(liabs,'monthlyPayment'));
@@ -1038,7 +1043,11 @@ function coachRenderQuestionnaire(){
  $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
 }
 function coachOpenQuestionnaire(){
- coachQAnswers=Object.assign({},coachSeedAnswers(),S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{});
+ const seed=coachSeedAnswers(),saved=S.profile.coachDiagnosisAnswers||{},draft=S.profile.coachDiagnosisDraft||{};
+ coachQAnswers=Object.assign({},seed,saved,draft);
+ if(!String(coachQAnswers.essentialMonthlyExpenses||'').trim()&&!Object.prototype.hasOwnProperty.call(draft,'essentialMonthlyExpenses')&&seed.essentialMonthlyExpenses){
+  coachQAnswers.essentialMonthlyExpenses=seed.essentialMonthlyExpenses;
+ }
  coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
