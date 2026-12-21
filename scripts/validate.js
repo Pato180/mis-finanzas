@@ -69,6 +69,11 @@ if (!html.includes(recurrenceTag) || html.indexOf(recurrenceTag) > html.indexOf(
   fail('index.html debe cargar recurrence.js antes del JavaScript principal.');
 }
 
+const savingsMethodsTag = '<script src="./savings-methods.js"></script>';
+if (!html.includes(savingsMethodsTag) || html.indexOf(savingsMethodsTag) > html.indexOf('<script>')) {
+  fail('index.html debe cargar savings-methods.js antes del JavaScript principal.');
+}
+
 const scriptBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter(([, attributes, body]) => !/\bsrc\s*=/i.test(attributes) && body.trim());
 
@@ -169,6 +174,9 @@ for (const [snippet, message] of goalLifecycleRequirements) {
 }
 
 const sw = fs.readFileSync(swPath, 'utf8');
+if (!sw.includes("'./savings-methods.js'") && !sw.includes('"./savings-methods.js"')) {
+  fail('sw.js debe incluir savings-methods.js en los recursos precargados de la PWA.');
+}
 if (!/key\.startsWith\(['"]mis-finanzas-['"]\)\s*&&\s*key\s*!==\s*CACHE_NAME/.test(sw)) {
   fail('El service worker debe eliminar únicamente las cachés antiguas de Mis Finanzas, no las de otras aplicaciones.');
 }

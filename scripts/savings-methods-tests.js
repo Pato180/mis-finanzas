@@ -34,6 +34,7 @@ assert.equal(fixed.weeklyContribution, 10);
 assert.equal(fixed.plannedTotal, 520);
 assert.throws(() => savings.challenge({ week: 53 }), /entre 1 y 52/);
 assert.throws(() => savings.challenge({ week: 2, mode: 'fixed' }), /mayor que cero/);
+assert.throws(() => savings.challenge({ week: 52, completedWeeks: 53 }), /no pueden superar 52/);
 
 const goal = savings.goalPlan({ target: 900, saved: 300, periodsRemaining: 6, frequency: 'monthly' });
 assert.equal(goal.remaining, 600);
@@ -44,6 +45,10 @@ const complete = savings.goalPlan({ target: 500, saved: 600, periodsRemaining: 4
 assert.equal(complete.remaining, 0);
 assert.equal(complete.requiredContribution, 0);
 assert.equal(complete.completed, true);
+const alreadyComplete = savings.goalPlan({ target: 500, saved: 500 });
+assert.equal(alreadyComplete.periodsRemaining, 0);
+assert.equal(alreadyComplete.requiredContribution, 0);
+assert.equal(alreadyComplete.completed, true);
 assert.throws(() => savings.goalPlan({ target: 100, periodsRemaining: 0 }), /entero válido/);
 assert.throws(() => savings.goalPlan({ target: 100, periodsRemaining: 2, frequency: 'yearly' }), /frecuencia/);
 
