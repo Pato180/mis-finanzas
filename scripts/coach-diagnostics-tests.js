@@ -43,7 +43,7 @@ const monthly = diagnostics.analyze({
   debtStatus: 'none',
   transactions: [
     { type: 'income', amount: 1200, date: '2026-11-22' },
-    { type: 'income', amount: 1250, date: '2026-12-12' },
+    { type: 'income', amount: 1250, date: '2026-12-21' },
     { type: 'expense', amount: 40, category: 'Alimentación', date: '2026-11-22' },
     { type: 'expense', amount: 20, category: 'Transporte', date: '2026-11-29' },
     { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-02' },
@@ -73,8 +73,8 @@ const irregular = diagnostics.analyze({
   ]
 });
 assert.equal(irregular.dimensions.income.status, 'sufficient');
-assert.equal(irregular.dimensions.expenses.status, 'sufficient');
-assert.equal(irregular.canEstimateSavingsCapacity, false, 'Se necesitan 30 días de evidencia de gastos para estimar capacidad.');
+assert.equal(irregular.dimensions.expenses.status, 'partial', 'Los gastos concentrados en pocos días no prueban una ventana representativa.');
+assert.equal(irregular.canEstimateSavingsCapacity, false, 'Se necesitan 30 días de evidencia de gastos distribuida en el tiempo.');
 
 const sparse = diagnostics.analyze({
   today,
@@ -110,6 +110,20 @@ const recurringIncome = diagnostics.analyze({
 assert.equal(recurringIncome.dimensions.income.status, 'insufficient', 'Una regla prevista no sustituye ingresos realmente recibidos.');
 assert.equal(recurringIncome.dimensions.income.recurringAmountDeclared, 1200);
 assert.equal(recurringIncome.canRecommendMethod, false);
+
+
+const staleIncome = diagnostics.analyze({
+  today,
+  incomeFrequency: 'semanal',
+  debtStatus: 'none',
+  transactions: [
+    { type: 'income', amount: 300, date: '2026-11-22' },
+    { type: 'income', amount: 320, date: '2026-11-29' },
+    ...weeklyData.transactions.filter(x => x.type === 'expense')
+  ]
+});
+assert.equal(staleIncome.dimensions.income.status, 'partial', 'No debe tratar ingresos antiguos como evidencia actual para una frecuencia semanal.');
+assert.equal(staleIncome.canRecommendMethod, false);
 
 const debtUnknown = diagnostics.analyze({
   ...weeklyData,
@@ -209,3 +223,4 @@ diagnostics.analyze(weeklyData);
 assert.equal(JSON.stringify(weeklyData), original, 'El diagnóstico no debe modificar los datos de entrada.');
 
 console.log('Coach diagnostics tests: OK (ingresos, gastos, deudas parciales, capacidad, metas, fechas y no mutación).');
+
