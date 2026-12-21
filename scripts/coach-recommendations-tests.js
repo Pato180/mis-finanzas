@@ -35,7 +35,7 @@ assert.equal(noDebt.methods.find(x => x.id === '50-30-20').viable, true);
 assert.equal(noDebt.methods.find(x => x.id === '70-20-10').viable, true);
 
 const criticalOverdue = recommendations.evaluate({
-  diagnosis: diagnosis({ capacity: { monthlyIncome: 2000, monthlyDebtPayments: 800, estimatedMonthlySavingsCapacity: 250 } }),
+  diagnosis: diagnosis({ capacity: { monthlyIncome: 2000, monthlyDebtPayments: 800, estimatedMonthlySavingsCapacity: 450 } }),
   liabilities: [{ id: 'd1', monthlyPayment: 800, interestRate: 12, paymentStatus: 'overdue' }]
 });
 assert.equal(criticalOverdue.debtRisk.level, 'critical');
