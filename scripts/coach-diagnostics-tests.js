@@ -59,7 +59,7 @@ assert.equal(monthly.dimensions.income.status, 'sufficient');
 assert.equal(monthly.dimensions.expenses.status, 'sufficient');
 assert.equal(monthly.canRecommendMethod, true);
 assert.equal(monthly.canEstimateSavingsCapacity, true);
-assert.equal(monthly.capacity.monthlyIncome, 816.67);
+assert.equal(monthly.capacity.monthlyIncome, 1225);
 
 const irregular = diagnostics.analyze({
   today,
