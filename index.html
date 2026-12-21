@@ -795,6 +795,7 @@ function renderCoachProfileInsights(){
 
 function renderSavingsRecommendation(){
  const el=$('coachSavingsRecommendation');if(!el||!S.profile)return;
+ if(S.profile.coachMode==='basic'){el.innerHTML='';return}
  const c=coachData(),result=MisFinanzasCoachRecommendations.evaluate({diagnosis:c.diagnosis,liabilities:S.liabs,selectedMethod:S.profile.selectedSavingsMethod});
  const moneyText=value=>m(Number(value)||0),frequencyText=value=>value==='semanal'?'por semana':value==='mensual'?'al mes':value==='per-income'?'de cada ingreso recibido':value==='flexible'?'de forma flexible':'';
  if(result.status!=='ready'){
