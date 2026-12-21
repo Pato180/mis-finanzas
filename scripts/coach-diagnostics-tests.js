@@ -251,7 +251,7 @@ const personalized = diagnostics.analyze({
     goalWithdrawals: 'never',
     goalExternalSavings: '25'
   },
-  budgets: [{ id: 'b1', category: 'Alimentación', amount: 100, frequency: 'monthly' }]
+  budgets: [{ id: 'b1', category: 'Vivienda', amount: 50, frequency: 'monthly' }]
 });
 assert.equal(personalized.dimensions.income.stability, 'variable');
 assert.equal(personalized.capacity.minimumMonthlyIncome, 346.67);
@@ -265,7 +265,7 @@ assert.equal(personalized.dimensions.goals.details[0].deadline, '2027-01-21');
 assert.equal(personalized.dimensions.emergencyFund.status, 'no');
 assert.equal(personalized.dimensions.liquidity.externalCash, 150);
 assert.equal(personalized.dimensions.behavior.impulseFrequency, 'sometimes');
-assert.equal(personalized.dimensions.budgets.details[0].category, 'Alimentación');
+assert.equal(personalized.dimensions.budgets.details[0].category, 'Vivienda');
 assert.equal(personalized.dimensions.budgets.details[0].status, 'full');
 
 const declaredOverdue = diagnostics.analyze({
