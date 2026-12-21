@@ -14,7 +14,7 @@
   }
 
   function hasNonNegativeNumber(value) {
-    return value !== undefined && value !== null && value !== '' &&
+    return value !== undefined && value !== null && !(typeof value === 'string' && value.trim() === '') &&
       Number.isFinite(Number(value)) && Number(value) >= 0;
   }
 
@@ -275,7 +275,7 @@
     if (debtAssessment === 'incomplete') missing.push('resolver la declaración de deudas: existen pasivos registrados, pero no están confirmados como obligaciones vigentes');
     if (debtAssessment === 'known' && !liabilities.length) missing.push('registrar al menos una obligación para la deuda declarada');
     if (liabilities.length && !debtPaymentDetailsComplete) missing.push('registrar la cuota mensual de cada deuda; los datos desconocidos no se interpretan como cero');
-    if (liabilities.length && debtPaymentDetailsComplete && !debtDetailsComplete) {
+    if (liabilities.length) {
       if (liabilities.some(item => !hasNonNegativeNumber(item.interestRate))) missing.push('completar la tasa de interés anual de las deudas cuando esté disponible');
       if (liabilities.some(item => !validDate(item.dueDate))) missing.push('completar la fecha del próximo vencimiento de las deudas');
     }
