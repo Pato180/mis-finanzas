@@ -5,6 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : null, function () {
   'use strict';
 
+  // Date calculations use UTC calendar days to keep diagnostic windows deterministic.
   const DAY = 86400000;
   const VALID_FREQUENCIES = ['semanal', 'mensual', 'irregular'];
 
