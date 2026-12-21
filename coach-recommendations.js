@@ -181,15 +181,15 @@
     const goal = primaryGoal || activeGoals.slice().sort((a, b) => {
       const priority = (priorityRank[a.priority] ?? 3) - (priorityRank[b.priority] ?? 3);
       if (priority) return priority;
-      const aDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(a.deadline || '') ? a.deadline : '9999-12-31';
-      const bDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(b.deadline || '') ? b.deadline : '9999-12-31';
+      const aDate = /^\d{4}-\d{2}-\d{2}$/.test(a.deadline || '') ? a.deadline : '9999-12-31';
+      const bDate = /^\d{4}-\d{2}-\d{2}$/.test(b.deadline || '') ? b.deadline : '9999-12-31';
       if (aDate !== bDate) return aDate.localeCompare(bDate);
       return Number(a.remaining) - Number(b.remaining);
     })[0];
     if (goal) {
       const periodFrequency = frequency === 'semanal' ? 'weekly' : 'monthly';
       const periodCapacity = frequency === 'semanal' ? weeklyCapacity : monthlyCapacity;
-      const deadlineValid = /^\\d{4}-\\d{2}-\\d{2}$/.test(goal.deadline || '') && /^\\d{4}-\\d{2}-\\d{2}$/.test(diagnosis.generatedFor || '');
+      const deadlineValid = /^\d{4}-\d{2}-\d{2}$/.test(goal.deadline || '') && /^\d{4}-\d{2}-\d{2}$/.test(diagnosis.generatedFor || '');
       const deadlineDays = deadlineValid
         ? Math.ceil((Date.parse(goal.deadline + 'T00:00:00Z') - Date.parse(diagnosis.generatedFor + 'T00:00:00Z')) / 86400000)
         : null;
