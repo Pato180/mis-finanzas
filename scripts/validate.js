@@ -167,13 +167,17 @@ for (const [pattern, message] of coachRequirements) {
 }
 
 const debtDeclarationRequirements = [
-  [/id=["']debtStatusInput["']/, 'El formulario de activos y pasivos debe permitir declarar explícitamente el estado de las deudas.'],
+  [/id=["']debtStatusInput["']/, 'El formulario debe permitir declarar explícitamente el estado de las deudas.'],
   [/value=["']none["']>No tengo deudas/, 'La declaración debe distinguir explícitamente que no existen deudas.'],
   [/id=["']apDebtPayment["']/, 'Cada deuda debe permitir registrar su cuota mensual.'],
   [/id=["']apDebtRate["']/, 'Cada deuda debe permitir registrar su tasa de interés.'],
   [/id=["']apDebtDue["']/, 'Cada deuda debe permitir registrar su próximo vencimiento.'],
   [/data-edit-debt/, 'Las deudas existentes deben poder completarse sin eliminarlas ni volver a registrarlas.'],
-  [/debtStatus='known'/, 'Los pasivos registrados deben quedar vinculados al estado de deuda conocido.'],
+  [/S\.profile\.debtStatus='known'/, 'Los pasivos registrados deben quedar vinculados al estado de deuda conocido.'],
+  [/const validDebtDate=/, 'La interfaz debe validar fechas de vencimiento reales y no solo su formato.'],
+  [/apDebtPayment'\)\.required=false/, 'La cuota mensual debe poder quedar pendiente al registrar una deuda.'],
+  [/payment!==''&&\(!Number\.isFinite\(Number\(payment\)\)/, 'Los datos opcionales de deuda deben validarse solo cuando se proporcionan.'],
+  [/delete item\.monthlyPayment/, 'La edición debe permitir dejar explícitamente pendiente un dato de deuda sin borrar la obligación.']
 ];
 for (const [pattern, message] of debtDeclarationRequirements) {
   if (!pattern.test(html)) fail(message);
