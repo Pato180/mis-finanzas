@@ -91,11 +91,9 @@
     const coreEnough = incomeEnough && expenseEnough;
 
     // The app currently has no explicit debt-declaration flow. Absence of entries must remain unknown.
-    const debtStatus = data.debtStatus === 'none'
-      ? 'none'
-      : data.debtStatus === 'known' && liabilities.length > 0
-        ? 'known'
-        : liabilities.length > 0 ? 'incomplete' : 'unknown';
+    const debtStatus = liabilities.length > 0
+      ? data.debtStatus === 'known' ? 'known' : 'incomplete'
+      : data.debtStatus === 'none' ? 'none' : 'unknown';
     const debtDetailsComplete = debtStatus === 'none' ||
       (debtStatus === 'known' && liabilities.every(item =>
         Number.isFinite(Number(item.monthlyPayment)) &&
