@@ -178,7 +178,7 @@ const debtDeclarationRequirements = [
   [/apDebtPayment'\)\.required=false/, 'La cuota mensual debe poder quedar pendiente al registrar una deuda.'],
   [/payment!==''&&\(!Number\.isFinite\(Number\(payment\)\)/, 'Los datos opcionales de deuda deben validarse solo cuando se proporcionan.'],
   [/delete item\.monthlyPayment/, 'La edición debe permitir dejar explícitamente pendiente un dato de deuda sin borrar la obligación.']
-];;
+];
 for (const [pattern, message] of debtDeclarationRequirements) {
   if (!pattern.test(html)) fail(message);
 }
