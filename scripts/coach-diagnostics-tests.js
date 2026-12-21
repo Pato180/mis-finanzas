@@ -105,7 +105,7 @@ const debtUnknown = diagnostics.analyze({
   ...weeklyData,
   liabilities: [{ id: 'debt-1', name: 'Préstamo' }]
 });
-assert.equal(debtUnknown.dimensions.debts.status, 'insufficient');
+assert.equal(debtUnknown.dimensions.debts.status, 'partial');
 assert.equal(debtUnknown.dimensions.debts.assessment, 'unknown');
 assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
 assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
