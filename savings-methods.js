@@ -19,8 +19,8 @@
   }
 
   function positive(value, name) {
-    const number = amount(value, name);
-    if (number <= 0) throw new RangeError((name || 'El monto') + ' debe ser mayor que cero.');
+    const number = Number(value);
+    if (!Number.isFinite(number) || number <= 0) throw new RangeError((name || 'El monto') + ' debe ser un número válido mayor que cero.');
     return number;
   }
 
