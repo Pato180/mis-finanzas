@@ -72,7 +72,8 @@
     const hasRecurringIncome = recurringIncome.length > 0;
     const incomeEnough = coverageDays >= requiredDays && (incomeEvidence >= requiredIncomeCount || hasRecurringIncome);
     const expenseEnough = coverageDays >= 14 && expenses.length >= 5;
-    const overallEnough = incomeEnough && expenseEnough;
+    const coreEnough = incomeEnough && expenseEnough;
+    const overallEnough = coreEnough && liabilities.length === 0;
     const expenseByCategory = {};
     expenses.forEach(x => {
       const key = String(x.category || 'Sin categoría');
@@ -157,7 +158,7 @@
     return {
       version: 1,
       generatedFor: now,
-      overall: overallEnough ? 'sufficient' : (incomeEvidence || expenses.length || goals.length ? 'partial' : 'insufficient'),
+      overall: coreEnough && liabilities.length ? 'partial' : (coreEnough ? 'sufficient' : (incomeEvidence || expenses.length || goals.length ? 'partial' : 'insufficient')),
       canEstimateSavingsCapacity: overallEnough,
       frequency: declared,
       dimensions,
