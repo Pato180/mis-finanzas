@@ -22,10 +22,11 @@ function requireFile(relativePath) {
 
 const htmlPath = path.join(root, 'index.html');
 const recurrencePath = path.join(root, 'recurrence.js');
+const savingsMethodsPath = path.join(root, 'savings-methods.js');
 const swPath = path.join(root, 'sw.js');
 const manifestPath = path.join(root, 'manifest.webmanifest');
 
-if (!requireFile('index.html') || !requireFile('recurrence.js') || !requireFile('sw.js') || !requireFile('manifest.webmanifest')) {
+if (!requireFile('index.html') || !requireFile('recurrence.js') || !requireFile('savings-methods.js') || !requireFile('sw.js') || !requireFile('manifest.webmanifest')) {
   process.exit(1);
 }
 
@@ -190,6 +191,11 @@ if (!cacheMatch) {
 const recurrenceCheck = spawnSync(process.execPath, ['--check', recurrencePath], { encoding: 'utf8' });
 if (recurrenceCheck.status !== 0) {
   fail(`Error de sintaxis en recurrence.js:\n${recurrenceCheck.stderr || recurrenceCheck.stdout}`);
+}
+
+const savingsMethodsCheck = spawnSync(process.execPath, ['--check', savingsMethodsPath], { encoding: 'utf8' });
+if (savingsMethodsCheck.status !== 0) {
+  fail(`Error de sintaxis en savings-methods.js:\\n${savingsMethodsCheck.stderr || savingsMethodsCheck.stdout}`);
 }
 
 const swCheck = spawnSync(process.execPath, ['--check', swPath], { encoding: 'utf8' });
