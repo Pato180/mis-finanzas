@@ -968,11 +968,15 @@ let coachQIndex=0,coachQAnswers={},coachQMeta={};
 const coachMoneyTotal=(items,key)=>items.reduce((n,x)=>n+(Number(x&&x[key])||0),0);
 function coachSeedAnswers(){
  const p=S.profile||{},liabs=Array.isArray(S.liabs)?S.liabs:[],knownPayments=liabs.every(x=>x&&x.monthlyPayment!==undefined&&x.monthlyPayment!==null&&x.monthlyPayment!=='');
- const monthlyIncome=Number(p.salary)||coachMoneyTotal(S.rec.filter(x=>x.type==='income'), 'amount');
+ const incomeRules=S.rec.filter(x=>x&&x.type==='income');
+ const weeklyIncome=coachMoneyTotal(incomeRules.filter(x=>x.frequency==='weekly'),'amount')*52/12;
+ const monthlyRecurringIncome=coachMoneyTotal(incomeRules.filter(x=>x.frequency!=='weekly'),'amount');
+ const monthlyIncome=Number(p.salary)||coachMoneyTotal(incomeRules,'amount');
+ const inferredFrequency=!incomeRules.length?'irregular':weeklyIncome>monthlyRecurringIncome?'semanal':'mensual';
  const debtStatus=['none','known','unknown'].includes(p.debtStatus)?p.debtStatus:(liabs.length?'known':'unknown');
  const overdue=liabs.some(x=>x.paymentStatus==='overdue')?'overdue':liabs.length&&liabs.every(x=>x.paymentStatus==='current')?'current':'unknown';
  const seed={};
- if(['semanal','mensual','irregular'].includes(p.incomeFrequency))seed.incomeFrequency=p.incomeFrequency;
+ seed.incomeFrequency=['semanal','mensual','irregular'].includes(p.incomeFrequency)?p.incomeFrequency:inferredFrequency;
  if(monthlyIncome>0)seed.usualMinimumIncome=String(monthlyIncome);
  if(debtStatus)seed.debtStatus=debtStatus;
  if(liabs.length)seed.debtTotalBalance=String(coachMoneyTotal(liabs,'amount'));
@@ -1016,7 +1020,7 @@ function coachRenderQuestionnaire(){
  $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
 }
 function coachOpenQuestionnaire(){
- coachQAnswers=Object.assign({},S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{},coachSeedAnswers());
+ coachQAnswers=Object.assign({},S.profile.coachDiagnosisAnswers||{},coachSeedAnswers(),S.profile.coachDiagnosisDraft||{});
  coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
