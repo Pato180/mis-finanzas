@@ -1,5 +1,7 @@
 'use strict';
 
+// Regression coverage for evidence-based, per-dimension sufficiency.
+
 const assert = require('node:assert/strict');
 const diagnostics = require('../coach-diagnostics.js');
 
