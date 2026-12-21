@@ -406,6 +406,7 @@ body[data-theme] nav .bubble i{
 <div class="bt"><button type="button" class="btn sec" data-x>Cancelar</button><button class="btn">Crear meta</button></div></form></dialog>
 <dialog id="dGoalRenew"><h2 id="goalRenewTitle">¡Has utilizado todo el dinero!</h2><p id="goalRenewText" style="margin-top:8px;color:var(--mut)"></p><div class="bt"><button type="button" class="btn sec" id="goalRenewFinish">Finalizar meta</button><button type="button" class="btn" id="goalRenewAgain">Renovar meta</button></div></dialog>
 
+<script src="./savings-methods.js"></script>
 <script src="./recurrence.js"></script>
 <script>
 const $=i=>document.getElementById(i),p=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),hm=d=>p(d.getHours())+':'+p(d.getMinutes()),
