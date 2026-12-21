@@ -692,7 +692,7 @@ prevDaily=sum1(prevV.map(x=>Number(x.amount)||0))/Math.max(1,dd(prevStart,start)
 weekStart=ymd(wk(now)),weekElapsed=Math.max(1,dd(weekStart,td)+1),
 weeklyCompare=cleanBudgets(S.budgets).map(b=>{const sum=(a,z)=>sum1(S.tx.filter(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=a&&x.date<=z).map(x=>Number(x.amount)||0)),current=sum(weekStart,td),history=[1,2,3].map(k=>{const a=add(weekStart,-7*k),z=add(a,weekElapsed-1);return sum(a,z)}),valid=history.filter((v,i)=>S.tx.some(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=add(weekStart,-7*(i+1))&&x.date<=add(add(weekStart,-7*(i+1)),weekElapsed-1)));return{category:b.category,current,average:valid.length?sum1(valid)/valid.length:null,weeks:valid.length,weekStart,weekElapsed,limit:Number(b.amount)||0,frequency:b.frequency==='weekly'?'weekly':'monthly'}}).filter(x=>x.weeks>=2&&x.average!==null&&x.current>=x.average*1.25&&x.current-x.average>=2).sort((a,b)=>(b.current-b.average)-(a.current-a.average));
 monthStart=td.slice(0,8)+'01',monthElapsed=Math.max(1,dd(monthStart,td)+1),monthlyCompare=cleanBudgets(S.budgets).map(b=>{const sum=(a,z)=>sum1(S.tx.filter(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=a&&x.date<=z).map(x=>Number(x.amount)||0)),current=sum(monthStart,td),history=[1,2,3].map(k=>{const a=add(monthStart,-new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth(),0).getDate());const start=ymd(new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth()-k,1));const end=add(start,Math.min(monthElapsed,new Date(new Date(start+'T00:00:00').getFullYear(),new Date(start+'T00:00:00').getMonth()+1,0).getDate())-1);return sum(start,end)}),valid=history.filter((v,i)=>{const start=ymd(new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth()-(i+1),1));const end=add(start,Math.min(monthElapsed,new Date(new Date(start+'T00:00:00').getFullYear(),new Date(start+'T00:00:00').getMonth()+1,0).getDate())-1);return S.tx.some(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=start&&x.date<=end)});return{category:b.category,current,average:valid.length?sum1(valid)/valid.length:null,weeks:valid.length,weekStart:monthStart,weekElapsed:monthElapsed,limit:Number(b.amount)||0,frequency:b.frequency==='weekly'?'weekly':'monthly'}}).filter(x=>x.weeks>=2&&x.average!==null&&x.current>=x.average*1.25&&x.current-x.average>=2).sort((a,b)=>(b.current-b.average)-(a.current-a.average));
-return{now,td,D,dd,add,freq,nx,dias,fijosP,pend,fd,start,vv,gd,disp,libre,colchon,proy,gastable,prevStart,prevV,prevDaily,weeklyCompare,monthlyCompare,weekStart,weekElapsed,usoDias:dataDays,periodMoves:S.tx.filter(x=>x.date>=start&&x.date<=td).length,diagnosis:MisFinanzasCoachDiagnostics.analyze({today:td,incomeFrequency:freq,transactions:S.tx,recurring:S.rec,goals:S.goals,liabilities:S.liabs,assets:S.assets,debtStatus:S.profile.debtStatus})}}
+return{now,td,D,dd,add,freq,nx,dias,fijosP,pend,fd,start,vv,gd,disp,libre,colchon,proy,gastable,prevStart,prevV,prevDaily,weeklyCompare,monthlyCompare,weekStart,weekElapsed,usoDias:dataDays,periodMoves:S.tx.filter(x=>x.date>=start&&x.date<=td).length,diagnosis:MisFinanzasCoachDiagnostics.analyze({today:td,incomeFrequency:freq,transactions:S.tx,recurring:S.rec,goals:S.goals,liabilities:S.liabs,assets:S.assets,budgets:S.budgets,profileAnswers:S.profile.coachDiagnosisAnswers||{},debtStatus:S.profile.debtStatus})}}
 
 function tips(pl,i,o){const P=S.profile,st=CM[P.coach]||CM.cercano,nm=esc(dn(P)),Vo=P.coach==='cercano'&&P.gender==='mujer'?'Amiga':P.coach==='cercano'&&P.gender==='hombre'?'Amigo':nm,
 c=coachData(),A=[],out=[],e=esc,
@@ -774,13 +774,15 @@ function renderCoachProfileInsights(){
   const min=Number(a.usualMinimumIncome),monthly=a.incomeFrequency==='semanal'?min*52/12:a.incomeFrequency==='mensual'?min:null;
   if(monthly!==null)items.push('Tus ingresos cambian. Para planificar, tomaremos como referencia conservadora tu ingreso mínimo declarado de '+moneyValue(monthly)+' al mes, sin dejar de contrastarlo con tus movimientos.');
  }
- if(Number(a.essentialMonthlyExpenses)>0&&d.capacity.planningMonthlyExpenses!==null){
+ if(Number(a.essentialMonthlyExpenses)>0&&d.dimensions.expenses.planningMonthlyAmount!==null){
   items.push('Declaraste que necesitas '+moneyValue(a.essentialMonthlyExpenses)+' al mes para lo esencial. El cálculo de ahorro considera el mayor valor entre ese mínimo y tus gastos observados, para no sobreestimar tu capacidad.');
  }
  if(a.upcomingExpenseDescription&&Number(a.upcomingExpenseAmount)>0&&a.upcomingExpenseDate&&a.upcomingExpenseDate>=now){
   items.push('Tienes previsto '+esc(a.upcomingExpenseDescription)+' por '+moneyValue(a.upcomingExpenseAmount)+' el '+esc(a.upcomingExpenseDate)+'. Lo reservaremos si cae dentro de los próximos 30 días.');
  }
  if(a.debtPaymentStatus==='overdue')items.push('Declaraste que tienes cuotas atrasadas. Antes de aumentar el ahorro, conviene atender y registrar esas obligaciones.');
+ const overBudget=(d.dimensions.budgets.details||[]).filter(x=>x.status==='over'||x.status==='warning').sort((x,y)=>(y.usagePercent||0)-(x.usagePercent||0))[0];
+ if(overBudget)items.push('Tu presupuesto de '+esc(overBudget.category)+' está '+(overBudget.status==='over'?'superado':'cerca del límite')+' ('+Math.round(overBudget.usagePercent)+'%). Revisa ese rubro antes de comprometer más dinero.');
  if(a.hasEmergencyFund==='no'||a.hasEmergencyFund==='partial')items.push('Tu fondo de emergencia todavía no está completo o separado. Es una prioridad que debemos considerar antes de comprometer aportaciones altas.');
  if(a.spendingControl==='hard')items.push('Como controlar los gastos te resulta difícil, conviene trabajar con límites pequeños y revisiones frecuentes, en lugar de imponer un ahorro rígido.');
  if(a.impulseFrequency==='often')items.push('Mencionaste compras impulsivas frecuentes. Una pausa de 24 horas para compras no esenciales puede ayudarte a decidir sin presión.');
@@ -958,7 +960,7 @@ const COACH_QUESTION_BLOCKS=[
   {id:'goalWithdrawals',label:'¿Sueles retirar dinero de tus ahorros para cubrir gastos cotidianos?',type:'select',options:[['never','Casi nunca'],['sometimes','A veces'],['often','Con frecuencia'],['unknown','No lo he observado']]}
  ]}
 ];
-let coachQIndex=0,coachQAnswers={};
+let coachQIndex=0,coachQAnswers={},coachQMeta={};
 const coachMoneyTotal=(items,key)=>items.reduce((n,x)=>n+(Number(x&&x[key])||0),0);
 function coachSeedAnswers(){
  const p=S.profile||{},liabs=Array.isArray(S.liabs)?S.liabs:[],knownPayments=liabs.every(x=>x&&x.monthlyPayment!==undefined&&x.monthlyPayment!==null&&x.monthlyPayment!=='');
@@ -983,12 +985,20 @@ function coachFieldHtml(field){
  return '<div class="coach-question"><label for="coachQ_'+field.id+'">'+esc(field.label)+'</label>'+control+(seeded?'<small>Precargado con información de tu perfil o registros. Puedes modificarlo.</small>':'<small>Respuesta opcional. Si no conoces el dato, puedes dejarlo vacío.</small>')+'</div>';
 }
 function coachCaptureBlock(){
- const block=COACH_QUESTION_BLOCKS[coachQIndex];
- block.fields.forEach(f=>{const el=$('coachQ_'+f.id);if(el)coachQAnswers[f.id]=el.value.trim()});
+ const block=COACH_QUESTION_BLOCKS[coachQIndex],seed=coachSeedAnswers();
+ block.fields.forEach(f=>{
+  const el=$('coachQ_'+f.id);if(!el)return;
+  const value=el.value.trim();coachQAnswers[f.id]=value;
+  const source=!value?'unknown':Object.prototype.hasOwnProperty.call(seed,f.id)&&String(seed[f.id])===value
+   ?(['usualMinimumIncome','debtTotalBalance','debtMonthlyPayment'].includes(f.id)?'calculated':'registered')
+   :'user_declared';
+  coachQMeta[f.id]={source,updatedAt:new Date().toISOString()};
+ });
 }
 function coachSaveDraft(){
  const before=snapshotState();
  S.profile.coachDiagnosisDraft=Object.assign({},coachQAnswers);
+ S.profile.coachDiagnosisDraftMeta=Object.assign({},coachQMeta);
  if(!save()){restoreState(before);return false}
  return true;
 }
@@ -1003,6 +1013,7 @@ function coachRenderQuestionnaire(){
 }
 function coachOpenQuestionnaire(){
  coachQAnswers=Object.assign({},coachSeedAnswers(),S.profile.coachDiagnosisAnswers||{},S.profile.coachDiagnosisDraft||{});
+ coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
 }
@@ -1056,6 +1067,8 @@ $('coachQNext').onclick=()=>{
  const before=snapshotState();
  if(Array.isArray(S.liabs)&&S.liabs.length&&coachQAnswers.debtStatus==='none')return alert('Tienes deudas registradas en Activos y pasivos. Revisa esos registros antes de declarar que no tienes deudas.');
  S.profile.coachDiagnosisAnswers=Object.assign({},coachQAnswers);
+ S.profile.coachDiagnosisMeta=Object.assign({},coachQMeta);
+ delete S.profile.coachDiagnosisDraftMeta;
  if(['semanal','mensual','irregular'].includes(coachQAnswers.incomeFrequency))S.profile.incomeFrequency=coachQAnswers.incomeFrequency;
  if(['none','known','unknown'].includes(coachQAnswers.debtStatus))S.profile.debtStatus=coachQAnswers.debtStatus;
  delete S.profile.coachDiagnosisDraft;
