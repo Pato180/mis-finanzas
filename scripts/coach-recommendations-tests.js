@@ -131,4 +131,35 @@ const input = JSON.parse(original);
 recommendations.evaluate(input);
 assert.equal(JSON.stringify(input), original, 'El motor no debe modificar el diagnóstico ni las deudas originales.');
 
-console.log('Coach recommendation tests: OK (métodos, capacidad, frecuencia, metas, riesgo de deuda, alternativas y no mutación).');
+
+const overdueWithoutItemDetails = recommendations.evaluate({
+  diagnosis: diagnosis({
+    canRecommendMethod: false,
+    dimensions: { debts: { assessment: 'known', reportedPaymentStatus: 'overdue' }, goals: { details: [] } }
+  }),
+  liabilities: []
+});
+assert.equal(overdueWithoutItemDetails.debtRisk.level, 'critical', 'Una declaración explícita de atrasos debe activar una alerta aunque falten los registros individuales.');
+
+const prioritizedGoal = recommendations.evaluate({
+  diagnosis: diagnosis({
+    generatedFor: '2026-12-21',
+    dimensions: {
+      debts: { assessment: 'none' },
+      goals: {
+        primaryGoalId: 'g2',
+        details: [
+          { id: 'g1', title: 'Meta cercana', balance: 0, remaining: 100, priority: 'low', deadline: '2027-03-21' },
+          { id: 'g2', title: 'Estudios', balance: 100, remaining: 400, isPrimary: true, priority: 'high', deadline: '2027-03-21', goalType: 'need' }
+        ]
+      },
+      emergencyFund: { status: 'no' }
+    }
+  }),
+  liabilities: []
+});
+assert.equal(prioritizedGoal.methods.find(x => x.id === 'goal-based').goal.id, 'g2', 'Debe respetar la meta principal elegida en el diagnóstico.');
+assert.equal(prioritizedGoal.methods.find(x => x.id === 'goal-based').goal.periods, 3, 'Debe calcular las aportaciones usando el plazo declarado.');
+assert.ok(prioritizedGoal.methods.find(x => x.id === 'goal-based').reasons.some(x => /Prioridad declarada: alta/.test(x)));
+
+console.log('Coach recommendation tests: OK (incluye atrasos declarados y prioridades/plazos de metas).');
