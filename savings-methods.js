@@ -113,7 +113,7 @@
     const periods = integer(config.periodsRemaining ?? (remaining === 0 ? 0 : undefined), 'Los períodos restantes', remaining === 0 ? 0 : 1);
     const frequency = config.frequency || 'monthly';
     if (!['weekly', 'biweekly', 'monthly'].includes(frequency)) throw new RangeError('La frecuencia debe ser semanal, quincenal o mensual.');
-    const contribution = money(remaining / periods);
+    const contribution = remaining === 0 ? 0 : money(remaining / periods);
     return {
       methodId: 'goal-based',
       target: money(target),
