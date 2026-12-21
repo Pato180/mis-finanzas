@@ -10,6 +10,7 @@ const today = '2026-12-21';
 const weeklyData = {
   today,
   incomeFrequency: 'semanal',
+  debtStatus: 'none',
   transactions: [
     { type: 'income', amount: 300, date: '2026-12-01' },
     { type: 'income', amount: 320, date: '2026-12-15' },
@@ -108,6 +109,7 @@ assert.equal(debtUnknown.dimensions.debts.status, 'insufficient');
 assert.equal(debtUnknown.dimensions.debts.assessment, 'unknown');
 assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
 assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
+assert.equal(debtUnknown.dimensions.debts.assessment, 'incomplete', 'Una declaración de no tener deudas no puede ocultar obligaciones registradas.');
 
 assert.match(debtUnknown.missingInformation.join(' '), /confirmar si existen deudas/);
 
