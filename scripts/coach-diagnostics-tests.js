@@ -95,17 +95,69 @@ const recurringIncome = diagnostics.analyze({
   liabilities: [],
   assets: []
 });
-assert.equal(recurringIncome.dimensions.income.status, 'sufficient');
+assert.equal(recurringIncome.dimensions.income.status, 'insufficient', 'Una regla prevista no sustituye ingresos realmente recibidos.');
 assert.equal(recurringIncome.dimensions.income.recurringAmountDeclared, 1200);
+assert.equal(recurringIncome.canRecommendMethod, false);
 
 const debtUnknown = diagnostics.analyze({
   ...weeklyData,
   liabilities: [{ id: 'debt-1', name: 'Préstamo' }]
 });
-assert.equal(debtUnknown.dimensions.debts.status, 'partial');
+assert.equal(debtUnknown.dimensions.debts.status, 'insufficient');
+assert.equal(debtUnknown.dimensions.debts.assessment, 'unknown');
 assert.equal(debtUnknown.dimensions.debts.paymentDetailsKnown, false);
 assert.equal(debtUnknown.canEstimateSavingsCapacity, false);
-assert.match(debtUnknown.missingInformation.join(' '), /cuotas, intereses y vencimientos/);
+
+assert.match(debtUnknown.missingInformation.join(' '), /confirmar si existen deudas/);
+
+const noDebtDeclared = diagnostics.analyze({
+  ...weeklyData,
+  debtStatus: 'none'
+});
+assert.equal(noDebtDeclared.dimensions.debts.status, 'sufficient');
+assert.equal(noDebtDeclared.canEstimateSavingsCapacity, true);
+
+const futureMovements = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  transactions: [
+    { type: 'income', amount: 1000, date: '2026-12-01' },
+    { type: 'income', amount: 1000, date: '2026-12-22' },
+    ...Array.from({ length: 5 }, (_, i) => ({ type: 'expense', amount: 10, date: '2026-12-' + String(i + 1).padStart(2, '0') })),
+    { type: 'save', amount: 500, goalId: 'future-goal', date: '2026-12-22' }
+  ],
+  goals: [{ id: 'future-goal', title: 'Meta futura', target: 500 }],
+  debtStatus: 'none'
+});
+assert.equal(futureMovements.dimensions.income.recordedTransactions, 1, 'No debe contar ingresos futuros.');
+assert.equal(futureMovements.dimensions.goals.details[0].contributed, 0, 'No debe contar aportes futuros.');
+assert.equal(futureMovements.counts.transactionsAnalyzed, 6, 'Los movimientos futuros no deben entrar en el diagnóstico.');
+
+const clusteredExpenses = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  transactions: [
+    { type: 'income', amount: 1000, date: '2026-11-01' },
+    { type: 'income', amount: 1000, date: '2026-12-01' },
+    ...Array.from({ length: 5 }, (_, i) => ({ type: 'expense', amount: 10, date: '2026-12-20' }))
+  ],
+  debtStatus: 'none'
+});
+assert.equal(clusteredExpenses.dimensions.expenses.status, 'partial', 'Cinco gastos concentrados en un solo día no prueban un patrón de gasto de 14 días.');
+
+const timezoneSafeDate = diagnostics.analyze({
+  today: '2026-12-21',
+  incomeFrequency: 'mensual',
+  transactions: [
+    { type: 'income', amount: 1000, date: '2026-11-22' },
+    { type: 'income', amount: 1000, date: '2026-12-12' },
+    ...Array.from({ length: 5 }, (_, i) => ({ type: 'expense', amount: 10, date: '2026-12-' + String(i + 1).padStart(2, '0') }))
+  ],
+  debtStatus: 'none'
+});
+assert.equal(timezoneSafeDate.dimensions.income.status, 'sufficient');
+assert.equal(timezoneSafeDate.dimensions.expenses.status, 'sufficient');
+
 
 const original = JSON.stringify(weeklyData);
 diagnostics.analyze(weeklyData);
