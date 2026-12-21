@@ -134,6 +134,7 @@
     });
 
     const actualIncomeLast30Days = sum(tx.filter(x => x.type === 'income' && x.date >= expenseStart), () => true);
+    const actualAmountLast30Days = actualIncomeLast30Days;
     const actualExpensesLast30Days = sum(expenses, () => true);
     const actualSavingsLast30Days = sum(savings, () => true);
     const registeredDebtBalance = sum(liabilities, () => true);
