@@ -166,6 +166,19 @@ for (const [pattern, message] of coachRequirements) {
   if (!pattern.test(html)) fail(message);
 }
 
+const debtDeclarationRequirements = [
+  [/id=["']debtStatusInput["']/, 'El formulario de activos y pasivos debe permitir declarar explícitamente el estado de las deudas.'],
+  [/value=["']none["']>No tengo deudas/, 'La declaración debe distinguir explícitamente que no existen deudas.'],
+  [/id=["']apDebtPayment["']/, 'Cada deuda debe permitir registrar su cuota mensual.'],
+  [/id=["']apDebtRate["']/, 'Cada deuda debe permitir registrar su tasa de interés.'],
+  [/id=["']apDebtDue["']/, 'Cada deuda debe permitir registrar su próximo vencimiento.'],
+  [/data-edit-debt/, 'Las deudas existentes deben poder completarse sin eliminarlas ni volver a registrarlas.'],
+  [/debtStatus='known'/, 'Los pasivos registrados deben quedar vinculados al estado de deuda conocido.'],
+];
+for (const [pattern, message] of debtDeclarationRequirements) {
+  if (!pattern.test(html)) fail(message);
+}
+
 const goalLifecycleRequirements = [
   ['function savingsAvailable()', 'El resumen debe mostrar el ahorro realmente disponible, descontando los retiros de metas.'],
   ['function goalDone(g){return !!g.archived||!!g.pendingRenewal||(Number(g.target)>0&&goalBalance(g.id)>=Number(g.target))}', 'Una meta parcialmente utilizada debe volver a estar activa; una meta agotada debe esperar la decisión del usuario.'],

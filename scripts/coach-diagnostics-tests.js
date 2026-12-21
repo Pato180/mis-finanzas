@@ -112,6 +112,16 @@ assert.equal(debtUnknown.dimensions.debts.assessment, 'incomplete', 'Una declara
 
 assert.match(debtUnknown.missingInformation.join(' '), /confirmar si existen deudas/);
 
+const debtsDeclaredButNotEntered = diagnostics.analyze({
+  ...weeklyData,
+  debtStatus: 'known',
+  liabilities: []
+});
+assert.equal(debtsDeclaredButNotEntered.dimensions.debts.assessment, 'known');
+assert.equal(debtsDeclaredButNotEntered.dimensions.debts.status, 'partial');
+assert.equal(debtsDeclaredButNotEntered.dimensions.debts.paymentDetailsKnown, false);
+assert.equal(debtsDeclaredButNotEntered.canEstimateSavingsCapacity, false);
+
 const noDebtDeclared = diagnostics.analyze({
   ...weeklyData,
   debtStatus: 'none'

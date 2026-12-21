@@ -94,9 +94,9 @@
     // The app currently has no explicit debt-declaration flow. Absence of entries must remain unknown.
     const debtStatus = liabilities.length > 0
       ? data.debtStatus === 'known' ? 'known' : 'incomplete'
-      : data.debtStatus === 'none' ? 'none' : 'unknown';
+      : data.debtStatus === 'none' ? 'none' : data.debtStatus === 'known' ? 'known' : 'unknown';
     const debtDetailsComplete = debtStatus === 'none' ||
-      (debtStatus === 'known' && liabilities.every(item =>
+      (debtStatus === 'known' && liabilities.length > 0 && liabilities.every(item =>
         Number.isFinite(Number(item.monthlyPayment)) &&
         Number(item.monthlyPayment) >= 0 &&
         Number.isFinite(Number(item.interestRate)) &&
@@ -180,7 +180,7 @@
         categories
       },
       debts: {
-        status: debtStatus === 'none' || debtDetailsComplete ? 'sufficient' : debtStatus === 'incomplete' ? 'partial' : 'insufficient',
+        status: debtStatus === 'none' || debtDetailsComplete ? 'sufficient' : debtStatus === 'incomplete' || debtStatus === 'known' ? 'partial' : 'insufficient',
         confidence: debtDetailsComplete ? 100 : 0,
         assessment: debtStatus,
         registeredItems: liabilities.length,
