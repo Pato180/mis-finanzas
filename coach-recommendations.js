@@ -124,7 +124,8 @@
       const viable = monthlyContribution > 0 && monthlyContribution <= monthlyCapacity;
       const reasons = [viable
         ? 'La asignación de ahorro del 20% cabe dentro de la capacidad estimada.'
-        : 'La asignación de ahorro del 20% supera la capacidad estimada actual.'];
+        : 'La asignación de ahorro del 20% supera la capacidad estimada actual.',
+        'Esta evaluación preliminar comprueba la aportación de ahorro; no clasifica automáticamente cada gasto como necesidad, deseo o prioridad.'];
       if (method.id === '70-20-10' && risk.level === 'critical') {
         reasons.push('Su componente de prioridades del 10% puede dirigirse primero a obligaciones críticas; no reemplaza los pagos mínimos.');
       }
@@ -231,6 +232,7 @@
       notes: [
         'Las cifras son estimaciones orientativas basadas en los movimientos registrados; no garantizan efectivo disponible.',
         'La clasificación de deuda es una señal preventiva, no una calificación crediticia ni una conclusión legal.',
+        'La viabilidad preliminar de los métodos de presupuesto comprueba que su 20% de ahorro cabe en la capacidad estimada; la distribución de gastos debe revisarse al configurar el método.',
         'Elegir un método no crea aportaciones, no modifica metas ni activa un plan de ahorro.'
       ]
     };
