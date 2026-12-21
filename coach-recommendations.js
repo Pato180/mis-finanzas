@@ -133,6 +133,19 @@
         ? 'La asignación de ahorro del 20% cabe dentro de la capacidad estimada.'
         : 'La asignación de ahorro del 20% supera la capacidad estimada actual.',
         'Esta evaluación preliminar comprueba la aportación de ahorro; no clasifica automáticamente cada gasto como necesidad, deseo o prioridad.'];
+      const emergency = diagnosis.dimensions && diagnosis.dimensions.emergencyFund;
+      if (emergency && ['no', 'partial'].includes(emergency.status)) {
+        reasons.push(emergency.coverageMonths === null
+          ? 'Todavía no hay un fondo de emergencia separado o confirmado.'
+          : 'Tu fondo de emergencia cubre aproximadamente ' + emergency.coverageMonths + ' meses de gastos esenciales.');
+        if (finite(emergency.gapToTarget) && Number(emergency.gapToTarget) > 0) {
+          reasons.push('La brecha estimada para alcanzar tu reserva de emergencia es de ' + money(emergency.gapToTarget) + '.');
+        }
+      }
+      const budgetPressure = diagnosis.dimensions && diagnosis.dimensions.budgets &&
+        (diagnosis.dimensions.budgets.details || []).filter(item => ['over', 'warning'].includes(item.status))
+        .sort((a, b) => (Number(b.usagePercent) || 0) - (Number(a.usagePercent) || 0))[0];
+      if (budgetPressure) reasons.push('Revisa el presupuesto de ' + budgetPressure.category + ' (' + Math.round(Number(budgetPressure.usagePercent) || 0) + '% utilizado) antes de elevar el ahorro.');
       if (method.id === '70-20-10' && risk.level === 'critical') {
         reasons.push('Su componente de prioridades del 10% puede dirigirse primero a obligaciones críticas; no reemplaza los pagos mínimos.');
       }
