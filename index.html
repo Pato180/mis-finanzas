@@ -790,7 +790,7 @@ function renderCoachProfileInsights(){
  if(d.dimensions.emergencyFund.coverageMonths!==null&&d.dimensions.emergencyFund.coverageMonths!==undefined)items.push('Tu reserva declarada cubriría aproximadamente '+d.dimensions.emergencyFund.coverageMonths+' meses de gastos esenciales.');
  if(Number(a.committedMoney)>0)items.push('Tienes '+moneyValue(a.committedMoney)+' comprometidos. Ese dinero no debe tratarse como disponible para nuevas metas.');
  if(Number(a.availableCash)>0)items.push('Declaraste '+moneyValue(a.availableCash)+' como dinero libre fuera de la app. Lo tendremos como referencia, sin sumarlo al saldo registrado.');
- if(Number(a.goalExternalSavings)>0)items.push('Los '+moneyValue(a.goalExternalSavings)+' que tienes reservados fuera de la app se consideran para el avance de tu meta principal, pero no se suman al saldo ni a los movimientos de la aplicación.');
+ if(a.primaryGoalId&&Number(a.goalExternalSavings)>0)items.push('Los '+moneyValue(a.goalExternalSavings)+' que tienes reservados fuera de la app se consideran para el avance de tu meta principal, pero no se suman al saldo ni a los movimientos de la aplicación.');
  if(a.spendingControl==='hard')items.push('Como controlar los gastos te resulta difícil, conviene trabajar con límites pequeños y revisiones frecuentes, en lugar de imponer un ahorro rígido.');
  if(a.impulseFrequency==='often')items.push('Mencionaste compras impulsivas frecuentes. Una pausa de 24 horas para compras no esenciales puede ayudarte a decidir sin presión.');
  if(a.savingsConsistency==='rarely')items.push('Como ahorrar de forma constante te cuesta, empezaremos con una cantidad pequeña y sostenible, sin comprometer pagos básicos.');
@@ -1000,8 +1000,9 @@ function coachCaptureBlock(){
  block.fields.forEach(f=>{
   const el=$('coachQ_'+f.id);if(!el)return;
   const value=el.value.trim();coachQAnswers[f.id]=value;
+  const inferred=(f.id==='incomeFrequency'&&!['semanal','mensual','irregular'].includes(S.profile.incomeFrequency))||(f.id==='debtStatus'&&!['none','known','unknown'].includes(S.profile.debtStatus));
   const source=!value?'unknown':Object.prototype.hasOwnProperty.call(seed,f.id)&&String(seed[f.id])===value
-   ?(['usualMinimumIncome','debtTotalBalance','debtMonthlyPayment'].includes(f.id)?'calculated':'registered')
+   ?(inferred||['usualMinimumIncome','debtTotalBalance','debtMonthlyPayment'].includes(f.id)?'calculated':'registered')
    :'user_declared';
   coachQMeta[f.id]={source,updatedAt:new Date().toISOString()};
  });
@@ -1094,6 +1095,7 @@ $('coachQCancel').onclick=()=>{
  if(!coachSaveDraft())return alert('No se pudo guardar el avance. Inténtalo de nuevo.');
  $('dCoachQuestionnaire').close();
 };
+$('dCoachQuestionnaire').addEventListener('cancel',e=>e.preventDefault());
 
 function openProfileDialog(){try{if(!PID||!S.profile){alert('No se pudo cargar el perfil activo. Sal y vuelve a entrar con tu PIN; tus datos no se han borrado.');return}const d=$('dPf');if(!d){alert('No se encontró la ventana de Perfil. Recarga la página e inténtalo de nuevo.');return}$('pfP').value='';$('bioOn').textContent=bioId()?'Quitar huella o rostro':'Activar huella o rostro';$('pfN').value=S.profile.username||'';$('pfPn').value=S.profile.pref||'';$('pfAg').value=S.profile.age||'';$('pfTextSize').value=S.profile.textSize||'auto';$('pfGe').value=S.profile.gender||'no';$('pfColorTheme').value=S.profile.colorTheme||'auto';$('pfCs').value=S.profile.coach||'cercano';$('pfIf').value=S.profile.incomeFrequency||(S.rec.some(r=>r.type==='income'&&r.frequency==='weekly')?'semanal':S.rec.some(r=>r.type==='income')?'mensual':'irregular');$('pfO').value=S.profile.occ||'estudiante';$('pfS').value=S.profile.salary||'';$('pfPayDate').value=S.profile.salaryPayDate||(S.rec.find(r=>r.id==='salary')||{}).since||'';$('pfO').dispatchEvent(new Event('change'));$('pfIf').dispatchEvent(new Event('change'));$('pfB').value=S.profile.initialBalance||0;if(!d.open)d.showModal()}catch(err){console.error('No se pudo abrir Perfil:',err);alert('No se pudo abrir Perfil. Error: '+(err&&err.message?err.message:String(err))+'. Tus datos no se han borrado.')}}$('prof').onclick=openProfileDialog;$('prof').addEventListener('click',()=>{if(!$('dPf').open)openProfileDialog()});
 $('fPf').onsubmit=async e=>{e.preventDefault();const profileBefore=snapshotState(),registryBefore=regLoad(),pn=$('pfP').value;if(pn){if(!pinOk(pn))return alert('El PIN debe tener 4 números');if(await pinTaken(pn,PID))return alert('Ese PIN ya está en uso por otro perfil. Elige uno distinto.');let h;try{h=await hashPin(pn)}catch(e){return alert(e.message)}if(!regUpd(PID,p=>{p.pin=h}))return alert('No se pudo guardar el nuevo PIN. No se cambiaron tus datos.');}S.profile.username=$('pfN').value.trim();regUpd(PID,p=>{p.name=S.profile.username});S.profile.pref=$('pfPn').value.trim();S.profile.age=+$('pfAg').value||'';S.profile.textSize=$('pfTextSize').value;S.profile.gender=$('pfGe').value;S.profile.colorTheme=$('pfColorTheme').value;S.profile.coach=$('pfCs').value;S.profile.incomeFrequency=$('pfIf').value;if(S.profile.coachDiagnosisAnswers)S.profile.coachDiagnosisAnswers.incomeFrequency=S.profile.incomeFrequency;S.profile.initialBalance=+$('pfB').value||0;S.profile.occ=$('pfO').value;S.profile.salary=+$('pfS').value||0;S.profile.salaryPayDate=$('pfPayDate').value||S.profile.salaryPayDate||'';setSalary();autoPost();if(!save()){restoreState(profileBefore);regSave(registryBefore);render();return}$('dPf').close();render()};
