@@ -78,6 +78,10 @@
     const goals = Array.isArray(data.goals) ? data.goals.filter(Boolean) : [];
     const liabilities = Array.isArray(data.liabilities) ? data.liabilities.filter(Boolean) : [];
     const assets = Array.isArray(data.assets) ? data.assets.filter(Boolean) : [];
+    const budgets = Array.isArray(data.budgets) ? data.budgets.filter(Boolean) : [];
+    const profileAnswers = data.profileAnswers && typeof data.profileAnswers === 'object' && !Array.isArray(data.profileAnswers)
+      ? data.profileAnswers : {};
+    const answerNumber = key => hasNonNegativeNumber(profileAnswers[key]) ? Number(profileAnswers[key]) : null;
     const declared = VALID_FREQUENCIES.includes(data.incomeFrequency) ? data.incomeFrequency : 'irregular';
 
     const incomeWindowDays = declared === 'semanal' ? 30 : 90;
@@ -136,6 +140,7 @@
 
     const goalDetails = goals.map(goal => {
       const id = String(goal.id ?? '');
+      const primary = id && id === String(profileAnswers.primaryGoalId || '');
       const contributed = sum(tx, x => x.type === 'save' && String(x.goalId ?? '') === id);
       const used = sum(tx, x => x.type === 'expense' && String(x.fundingGoalId ?? '') === id);
       const balance = Math.max(0, round(contributed - used));
@@ -148,7 +153,11 @@
         used,
         balance,
         remaining: Math.max(0, round(target - balance)),
-        progress: target > 0 ? Math.min(100, Math.round(balance / target * 100)) : null
+        progress: target > 0 ? Math.min(100, Math.round(balance / target * 100)) : null,
+        isPrimary: primary,
+        priority: primary ? String(profileAnswers.goalPriority || '') : String(goal.coachPriority || ''),
+        deadline: primary ? String(profileAnswers.goalDeadline || '') : String(goal.coachDeadline || ''),
+        goalType: primary ? String(profileAnswers.goalType || '') : String(goal.coachType || '')
       };
     });
 
@@ -166,18 +175,55 @@
     const monthlyDebtPayments = debtPaymentDetailsComplete && debtAssessment !== 'none'
       ? round(liabilities.reduce((total, item) => total + Number(item.monthlyPayment), 0))
       : debtAssessment === 'none' ? 0 : null;
+    const minimumIncomePerPeriod = answerNumber('usualMinimumIncome');
+    const minimumMonthlyIncome = minimumIncomePerPeriod === null ? null :
+      declared === 'semanal' ? round(minimumIncomePerPeriod * 52 / 12) :
+        declared === 'mensual' ? minimumIncomePerPeriod : null;
+    const variableIncome = ['variable', 'seasonal'].includes(profileAnswers.incomeStability);
+    const planningMonthlyIncome = incomeEnough
+      ? variableIncome && minimumMonthlyIncome !== null
+        ? Math.min(estimatedMonthlyIncome, minimumMonthlyIncome)
+        : estimatedMonthlyIncome
+      : null;
+    const declaredEssentialExpenses = answerNumber('essentialMonthlyExpenses');
+    const planningMonthlyExpenses = declaredEssentialExpenses === null
+      ? actualExpensesLast30Days
+      : Math.max(actualExpensesLast30Days, declaredEssentialExpenses);
+    const upcomingExpenseAmount = answerNumber('upcomingExpenseAmount');
+    const upcomingExpenseDate = validDate(profileAnswers.upcomingExpenseDate) ? profileAnswers.upcomingExpenseDate : null;
+    const upcomingExpenseReserve = upcomingExpenseAmount !== null && upcomingExpenseDate &&
+      upcomingExpenseDate >= now && upcomingExpenseDate <= addDays(now, 30)
+      ? upcomingExpenseAmount : 0;
 
     const canRecommendMethod = coreEnough && debtCashflowKnown;
     const canEstimateSavingsCapacity = incomeEnough && expenseCapacityEnough && debtCashflowKnown;
     const monthlySurplusBeforeSavings = canEstimateSavingsCapacity
-      ? round(estimatedMonthlyIncome - actualExpensesLast30Days - monthlyDebtPayments)
+      ? round(planningMonthlyIncome - planningMonthlyExpenses - monthlyDebtPayments)
       : null;
     const estimatedMonthlySavingsCapacity = canEstimateSavingsCapacity
-      ? Math.max(0, round(monthlySurplusBeforeSavings - actualSavingsLast30Days))
+      ? Math.max(0, round(monthlySurplusBeforeSavings - actualSavingsLast30Days - upcomingExpenseReserve))
       : null;
     const monthlyShortfallAfterSavings = canEstimateSavingsCapacity
-      ? Math.max(0, round(actualSavingsLast30Days - monthlySurplusBeforeSavings))
+      ? Math.max(0, round(actualSavingsLast30Days + upcomingExpenseReserve - monthlySurplusBeforeSavings))
       : null;
+
+    const todayDate = new Date(utcDay(now));
+    const weekStartDate = new Date(utcDay(now) - ((todayDate.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+    const budgetDetails = budgets.map(budget => {
+      const frequency = budget.frequency === 'weekly' ? 'weekly' : 'monthly';
+      const start = frequency === 'weekly' ? weekStartDate : now.slice(0, 8) + '01';
+      const limit = finiteAmount(budget.amount ?? budget.limit);
+      const spent = sum(tx, item => item.type === 'expense' && item.category === budget.category && item.date >= start);
+      return {
+        category: String(budget.category || 'Sin categoría'),
+        frequency,
+        limit: round(limit),
+        spent,
+        remaining: round(Math.max(0, limit - spent)),
+        usagePercent: limit > 0 ? round(spent / limit * 100) : null,
+        status: limit > 0 && spent > limit ? 'over' : limit > 0 && spent >= limit ? 'full' : limit > 0 && spent >= limit * 0.8 ? 'warning' : 'ok'
+      };
+    });
 
     const dimensions = {
       income: {
@@ -204,7 +250,11 @@
           return total;
         }, 0)),
         frequency: declared,
-        note: 'Las reglas recurrentes son previsiones; no sustituyen ingresos efectivamente registrados.'
+        stability: String(profileAnswers.incomeStability || 'unknown'),
+        declaredMinimumPerPeriod: minimumIncomePerPeriod,
+        conservativeMonthlyIncome: minimumMonthlyIncome,
+        planningMonthlyAmount: planningMonthlyIncome,
+        note: 'Las reglas recurrentes son previsiones; no sustituyen ingresos efectivamente registrados. Si se declaró variabilidad, la planificación usa el ingreso mínimo declarado cuando es comparable.'
       },
       expenses: {
         status: expenseEnough ? 'sufficient' : expenses.length ? 'partial' : 'insufficient',
@@ -222,6 +272,14 @@
         actualAmountLast30Days: actualExpensesLast30Days,
         capacityEvidenceSufficient: expenseCapacityEnough,
         recurringRules: recurringExpense.length,
+        declaredEssentialMonthly: declaredEssentialExpenses,
+        planningMonthlyAmount: planningMonthlyExpenses,
+        upcomingExpense: {
+          description: String(profileAnswers.upcomingExpenseDescription || ''),
+          amount: upcomingExpenseAmount,
+          date: upcomingExpenseDate,
+          reserveWithin30Days: upcomingExpenseReserve
+        },
         categories
       },
       debts: {
@@ -235,6 +293,9 @@
         paymentDetailsKnown: debtPaymentDetailsComplete,
         detailsComplete: debtDetailsComplete,
         monthlyPayments: monthlyDebtPayments,
+        reportedPaymentStatus: String(profileAnswers.debtPaymentStatus || 'unknown'),
+        declaredTotalBalance: answerNumber('debtTotalBalance'),
+        declaredMonthlyPayment: answerNumber('debtMonthlyPayment'),
         note: debtAssessment === 'none'
           ? 'La persona declaró que no tiene deudas.'
           : debtAssessment === 'known' && !liabilities.length
@@ -249,7 +310,38 @@
         status: goals.length ? 'sufficient' : 'insufficient',
         confidence: goals.length ? 100 : 0,
         registeredItems: goals.length,
-        details: goalDetails
+        details: goalDetails,
+        primaryGoalId: String(profileAnswers.primaryGoalId || ''),
+        primaryGoalPriority: String(profileAnswers.goalPriority || ''),
+        primaryGoalDeadline: String(profileAnswers.goalDeadline || ''),
+        primaryGoalType: String(profileAnswers.goalType || ''),
+        externalSavingsDeclared: answerNumber('goalExternalSavings')
+      },
+      emergencyFund: {
+        status: String(profileAnswers.hasEmergencyFund || 'unknown'),
+        balance: answerNumber('emergencyFundBalance'),
+        targetMonths: String(profileAnswers.emergencyFundTargetMonths || ''),
+        immediatelyAvailable: String(profileAnswers.emergencyFundAvailable || 'unknown'),
+        note: 'El fondo de emergencia declarado se mantiene separado de las metas y de los activos registrados.'
+      },
+      liquidity: {
+        externalCash: answerNumber('externalCash'),
+        committedMoney: answerNumber('committedMoney'),
+        availableCash: answerNumber('availableCash'),
+        illiquidAssets: String(profileAnswers.illiquidAssetsValue || 'unknown'),
+        registeredAssetValue,
+        note: 'El efectivo externo y los bienes declarados no se suman al saldo de la aplicación ni a la capacidad mensual observada.'
+      },
+      behavior: {
+        spendingControl: String(profileAnswers.spendingControl || 'unknown'),
+        impulseFrequency: String(profileAnswers.impulseFrequency || 'unknown'),
+        savingsConsistency: String(profileAnswers.savingsConsistency || 'unknown'),
+        goalWithdrawals: String(profileAnswers.goalWithdrawals || 'unknown')
+      },
+      budgets: {
+        status: budgetDetails.length ? 'registered' : 'unregistered',
+        registeredItems: budgetDetails.length,
+        details: budgetDetails
       },
       assets: {
         status: assets.length ? 'sufficient' : 'insufficient',
@@ -279,6 +371,9 @@
         actualIncomeLast30Days,
         actualExpensesLast30Days,
         actualSavingsLast30Days,
+        planningMonthlyIncome,
+        planningMonthlyExpenses,
+        upcomingExpenseReserve,
         netRecordedBeforeSavings: round(actualIncomeLast30Days - actualExpensesLast30Days)
       }
     };
@@ -311,8 +406,12 @@
       canEstimateSavingsCapacity,
       capacity: {
         status: canEstimateSavingsCapacity ? 'estimated' : 'insufficient',
-        monthlyIncome: canEstimateSavingsCapacity ? estimatedMonthlyIncome : null,
-        monthlyExpenses: canEstimateSavingsCapacity ? actualExpensesLast30Days : null,
+        monthlyIncome: canEstimateSavingsCapacity ? planningMonthlyIncome : null,
+        observedMonthlyIncome: canEstimateSavingsCapacity ? estimatedMonthlyIncome : null,
+        minimumMonthlyIncome,
+        monthlyExpenses: canEstimateSavingsCapacity ? planningMonthlyExpenses : null,
+        observedMonthlyExpenses: canEstimateSavingsCapacity ? actualExpensesLast30Days : null,
+        upcomingExpenseReserve,
         monthlyDebtPayments,
         savingsAlreadySetAside: canEstimateSavingsCapacity ? actualSavingsLast30Days : null,
         monthlySurplusBeforeSavings,
@@ -331,6 +430,9 @@
         'La ausencia de deudas registradas no demuestra que la persona no tenga deudas.',
         'Los datos desconocidos de una deuda no se interpretan como cero.',
         'Los activos declarados no se consideran dinero líquido disponible.',
+        'El efectivo externo declarado no se suma al saldo de la aplicación.',
+        'Los gastos esenciales declarados se usan como piso conservador cuando superan los gastos observados.',
+        'Los gastos extraordinarios solo se reservan si tienen fecha y vencen dentro de los próximos 30 días.',
         'La capacidad estimada es orientativa y no modifica ni guarda movimientos, perfiles, metas, activos u obligaciones.'
       ],
       counts: {
