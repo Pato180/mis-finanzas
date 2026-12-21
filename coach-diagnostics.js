@@ -33,7 +33,7 @@
 
   function statusFor({ enough, coverageDays, count, thresholdDays, thresholdCount }) {
     if (enough) return 'sufficient';
-    if (coverageDays > 0 || count > 0) return 'partial';
+    if (count > 0) return 'partial';
     return 'insufficient';
   }
 
