@@ -84,8 +84,10 @@
     ];
     const included = allExpenses.filter(item => {
       const category = String(item.category || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-      const subcategory = String(item.subcategory || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-      if (!essentialCategories.has(category)) return false;
+      const subcategory = String(item.subcategory || item.sub || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const essential = essentialCategories.has(category) ||
+        (category === 'ropa y cuidado personal' && subcategory === 'productos de higiene');
+      if (!essential) return false;
       if (discretionarySubcategories.some(term => subcategory.includes(term))) return false;
       return true;
     });
