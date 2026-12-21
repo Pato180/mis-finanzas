@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mis-finanzas-v20';
+const CACHE_NAME = 'mis-finanzas-v21';
 
 const FILES_TO_CACHE = [
   './',
