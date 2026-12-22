@@ -1059,12 +1059,12 @@ function coachRenderQuestionnaire(){
 function coachOpenQuestionnaire(){
  const seed=coachSeedAnswers(),saved=S.profile.coachDiagnosisAnswers||{},draft=S.profile.coachDiagnosisDraft||{};
  coachQAnswers=Object.assign({},seed,saved,draft);
+ coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  // El fondo de emergencia tiene una única fuente de verdad: el perfil.
  ['hasEmergencyFund','emergencyFundBalance','emergencyFundAvailable'].forEach(id=>{delete coachQAnswers[id];delete coachQMeta[id]});
  if(!String(coachQAnswers.essentialMonthlyExpenses||'').trim()&&!Object.prototype.hasOwnProperty.call(draft,'essentialMonthlyExpenses')&&seed.essentialMonthlyExpenses){
   coachQAnswers.essentialMonthlyExpenses=seed.essentialMonthlyExpenses;
  }
- coachQMeta=Object.assign({},S.profile.coachDiagnosisMeta||{},S.profile.coachDiagnosisDraftMeta||{});
  coachNormalizeConditionalAnswers();
  coachQIndex=0;coachRenderQuestionnaire();
  $('dCoachQuestionnaire').showModal();
