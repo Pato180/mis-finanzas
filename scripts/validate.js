@@ -277,6 +277,13 @@ if (coachDiagnosticsTests.status !== 0) {
   console.log(coachDiagnosticsTests.stdout.trim());
 }
 
+const questionnaireTests = spawnSync(process.execPath, [path.join(__dirname, 'coach-questionnaire-tests.js')], { encoding: 'utf8' });
+if (questionnaireTests.status !== 0) {
+  fail(`Fallaron las pruebas del cuestionario del Coach:\\n${questionnaireTests.stderr || questionnaireTests.stdout}`);
+} else {
+  console.log(questionnaireTests.stdout.trim());
+}
+
 const recurrenceTests = spawnSync(process.execPath, [path.join(__dirname, 'recurrence-tests.js')], { encoding: 'utf8' });
 if (recurrenceTests.status !== 0) {
   fail(`Fallaron las pruebas de egresos programados:\\n${recurrenceTests.stderr || recurrenceTests.stdout}`);
