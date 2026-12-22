@@ -693,7 +693,7 @@ prevDaily=sum1(prevV.map(x=>Number(x.amount)||0))/Math.max(1,dd(prevStart,start)
 weekStart=ymd(wk(now)),weekElapsed=Math.max(1,dd(weekStart,td)+1),
 weeklyCompare=cleanBudgets(S.budgets).map(b=>{const sum=(a,z)=>sum1(S.tx.filter(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=a&&x.date<=z).map(x=>Number(x.amount)||0)),current=sum(weekStart,td),history=[1,2,3].map(k=>{const a=add(weekStart,-7*k),z=add(a,weekElapsed-1);return sum(a,z)}),valid=history.filter((v,i)=>S.tx.some(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=add(weekStart,-7*(i+1))&&x.date<=add(add(weekStart,-7*(i+1)),weekElapsed-1)));return{category:b.category,current,average:valid.length?sum1(valid)/valid.length:null,weeks:valid.length,weekStart,weekElapsed,limit:Number(b.amount)||0,frequency:b.frequency==='weekly'?'weekly':'monthly'}}).filter(x=>x.weeks>=2&&x.average!==null&&x.current>=x.average*1.25&&x.current-x.average>=2).sort((a,b)=>(b.current-b.average)-(a.current-a.average));
 monthStart=td.slice(0,8)+'01',monthElapsed=Math.max(1,dd(monthStart,td)+1),monthlyCompare=cleanBudgets(S.budgets).map(b=>{const sum=(a,z)=>sum1(S.tx.filter(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=a&&x.date<=z).map(x=>Number(x.amount)||0)),current=sum(monthStart,td),history=[1,2,3].map(k=>{const a=add(monthStart,-new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth(),0).getDate());const start=ymd(new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth()-k,1));const end=add(start,Math.min(monthElapsed,new Date(new Date(start+'T00:00:00').getFullYear(),new Date(start+'T00:00:00').getMonth()+1,0).getDate())-1);return sum(start,end)}),valid=history.filter((v,i)=>{const start=ymd(new Date(new Date(monthStart+'T00:00:00').getFullYear(),new Date(monthStart+'T00:00:00').getMonth()-(i+1),1));const end=add(start,Math.min(monthElapsed,new Date(new Date(start+'T00:00:00').getFullYear(),new Date(start+'T00:00:00').getMonth()+1,0).getDate())-1);return S.tx.some(x=>x&&x.type==='expense'&&x.category===b.category&&x.date>=start&&x.date<=end)});return{category:b.category,current,average:valid.length?sum1(valid)/valid.length:null,weeks:valid.length,weekStart:monthStart,weekElapsed:monthElapsed,limit:Number(b.amount)||0,frequency:b.frequency==='weekly'?'weekly':'monthly'}}).filter(x=>x.weeks>=2&&x.average!==null&&x.current>=x.average*1.25&&x.current-x.average>=2).sort((a,b)=>(b.current-b.average)-(a.current-a.average));
-return{now,td,D,dd,add,freq,nx,dias,fijosP,pend,fd,start,vv,gd,disp,libre,colchon,proy,gastable,prevStart,prevV,prevDaily,weeklyCompare,monthlyCompare,weekStart,weekElapsed,usoDias:dataDays,periodMoves:S.tx.filter(x=>x.date>=start&&x.date<=td).length,diagnosis:MisFinanzasCoachDiagnostics.analyze({today:td,incomeFrequency:freq,transactions:S.tx,recurring:S.rec,goals:S.goals,liabilities:S.liabs,assets:S.assets,budgets:S.budgets,profileAnswers:S.profile.coachDiagnosisAnswers||{},debtStatus:S.profile.debtStatus})}}
+return{now,td,D,dd,add,freq,nx,dias,fijosP,pend,fd,start,vv,gd,disp,libre,colchon,proy,gastable,prevStart,prevV,prevDaily,weeklyCompare,monthlyCompare,weekStart,weekElapsed,usoDias:dataDays,periodMoves:S.tx.filter(x=>x.date>=start&&x.date<=td).length,diagnosis:MisFinanzasCoachDiagnostics.analyze({today:td,incomeFrequency:freq,transactions:S.tx,recurring:S.rec,goals:S.goals,liabilities:S.liabs,assets:S.assets,budgets:S.budgets,profileAnswers:Object.assign({},S.profile.coachDiagnosisAnswers||{},S.profile.hasEmergencyFund?{hasEmergencyFund:S.profile.hasEmergencyFund}: {},S.profile.emergencyFundBalance!==undefined?{emergencyFundBalance:S.profile.emergencyFundBalance}: {}),debtStatus:S.profile.debtStatus||(S.profile.coachDiagnosisAnswers||{}).debtStatus})}}
 
 function tips(pl,i,o){const P=S.profile,st=CM[P.coach]||CM.cercano,nm=esc(dn(P)),Vo=P.coach==='cercano'&&P.gender==='mujer'?'Amiga':P.coach==='cercano'&&P.gender==='hombre'?'Amigo':nm,
 c=coachData(),A=[],out=[],e=esc,
@@ -780,9 +780,6 @@ function renderCoachProfileInsights(){
  }
  if(Number(a.essentialMonthlyExpenses)>0&&d.dimensions.expenses.planningMonthlyAmount!==null){
   items.push('Declaraste que necesitas '+moneyValue(a.essentialMonthlyExpenses)+' al mes para lo esencial. El cálculo de ahorro considera el mayor valor entre ese mínimo y tus gastos observados, para no sobreestimar tu capacidad.');
- }
- if(a.upcomingExpenseDescription&&Number(a.upcomingExpenseAmount)>0&&a.upcomingExpenseDate&&a.upcomingExpenseDate>=now){
-  items.push('Tienes previsto '+esc(a.upcomingExpenseDescription)+' por '+moneyValue(a.upcomingExpenseAmount)+' el '+esc(a.upcomingExpenseDate)+'. Lo reservaremos si cae dentro de los próximos 30 días.');
  }
  if(a.debtPaymentStatus==='overdue')items.push('Declaraste que tienes cuotas atrasadas. Antes de aumentar el ahorro, conviene atender y registrar esas obligaciones.');
  const overBudget=(d.dimensions.budgets.details||[]).filter(x=>x.status==='over'||x.status==='warning').sort((x,y)=>(y.usagePercent||0)-(x.usagePercent||0))[0];
@@ -932,16 +929,13 @@ const COACH_QUESTION_BLOCKS=[
   {id:'extraIncomeFrequency',label:'¿Con qué frecuencia recibes ingresos adicionales?',type:'select',options:[['never','Casi nunca'],['occasional','Algunas veces al año'],['monthly','Casi todos los meses'],['weekly','Todas las semanas'],['unknown','No es fijo']]}
  ]},
  {title:'Gastos y compromisos',description:'Los gastos registrados ayudan, pero solo tú puedes confirmar cuáles son indispensables y cuáles vienen por temporadas.',fields:[
-  {id:'essentialMonthlyExpenses',label:'¿Cuánto necesitas aproximadamente al mes para cubrir lo esencial?',type:'number',placeholder:'Alimentación, vivienda, servicios, transporte, salud…'},
-  {id:'upcomingExpenseDescription',label:'¿Tienes algún gasto extraordinario próximo? ¿Cuál?',type:'text',placeholder:'Ej. matrícula, reparación, cita médica'},
-  {id:'upcomingExpenseAmount',label:'¿Cuánto calculas que necesitarás para ese gasto?',type:'number',placeholder:'Monto aproximado en dólares'},
-  {id:'upcomingExpenseDate',label:'¿Para qué fecha esperas ese gasto?',type:'date'}
+  {id:'essentialMonthlyExpenses',label:'¿Cuánto necesitas aproximadamente al mes para cubrir lo esencial?',type:'number',placeholder:'Alimentación, vivienda, servicios, transporte, salud…'}
  ]},
  {title:'Deudas',description:'Ya usamos tus pasivos registrados cuando existen. Puedes corregir estos datos aquí; el detalle individual de cada deuda se administra en Perfil → Activos y pasivos.',fields:[
   {id:'debtStatus',label:'¿Cuál es tu situación actual respecto a las deudas?',type:'select',options:[['none','No tengo deudas'],['known','Sí tengo deudas'],['unknown','Aún no lo he confirmado']]},
-  {id:'debtTotalBalance',label:'¿Cuánto debes en total aproximadamente?',type:'number',placeholder:'Saldo total en dólares'},
-  {id:'debtMonthlyPayment',label:'¿Cuánto pagas al mes entre todas tus deudas?',type:'number',placeholder:'Cuotas mensuales en dólares'},
-  {id:'debtPaymentStatus',label:'¿Tienes cuotas atrasadas actualmente?',type:'select',options:[['current','No, estoy al día'],['overdue','Sí, tengo pagos atrasados'],['unknown','No lo sé / prefiero revisarlo']]}
+  {id:'debtTotalBalance',label:'¿Cuánto debes en total aproximadamente?',type:'number',placeholder:'Saldo total en dólares',showWhen:{field:'debtStatus',values:['known']}},
+  {id:'debtMonthlyPayment',label:'¿Cuánto pagas al mes entre todas tus deudas?',type:'number',placeholder:'Cuotas mensuales en dólares',showWhen:{field:'debtStatus',values:['known']}},
+  {id:'debtPaymentStatus',label:'¿Tienes cuotas atrasadas actualmente?',type:'select',options:[['current','No, estoy al día'],['overdue','Sí, tengo pagos atrasados'],['unknown','No lo sé / prefiero revisarlo']],showWhen:{field:'debtStatus',values:['known']}}
  ]},
  {title:'Metas',description:'Las metas existentes se conservan. Estas respuestas añaden prioridad y plazo, sin modificar sus saldos.',fields:[
   {id:'goalPriority',label:'¿Qué prioridad tienen tus metas de ahorro?',type:'select',options:[['high','Alta: son importantes o urgentes'],['medium','Media: quiero cumplirlas pronto'],['low','Baja: puedo esperar'],['none','Todavía no tengo metas']]},
@@ -949,17 +943,18 @@ const COACH_QUESTION_BLOCKS=[
   {id:'goalType',label:'¿Tu meta principal es una necesidad o un deseo?',type:'select',options:[['need','Una necesidad importante'],['want','Un deseo o gusto personal'],['mixed','Una combinación de ambas'],['unknown','No lo tengo claro']]},
   {id:'primaryGoalId',label:'¿Cuál de tus metas registradas es la principal?',type:'select',options:[]}
  ]},
- {title:'Fondo de emergencia',description:'Este dinero debe estar disponible para imprevistos, no comprometido con otros objetivos.',fields:[
-  {id:'hasEmergencyFund',label:'¿Tienes un fondo separado para emergencias?',type:'select',options:[['yes','Sí'],['no','No'],['partial','Tengo algo ahorrado, pero no está separado'],['unknown','No estoy seguro/a']]},
-  {id:'emergencyFundBalance',label:'¿Cuánto tienes reservado para emergencias?',type:'number',placeholder:'Monto disponible en dólares'},
+ {title:'Fondo de emergencia',description:'Esta información se recupera de tu perfil. Solo pediremos el dato si todavía no lo has declarado.',fields:[
+  {id:'hasEmergencyFund',label:'¿Tienes un fondo separado para emergencias?',type:'select',options:[['yes','Sí'],['no','No'],['partial','Tengo algo ahorrado, pero no está separado'],['unknown','No estoy seguro/a']],profileFallback:true},
+  {id:'emergencyFundBalance',label:'¿Cuánto tienes reservado para emergencias?',type:'number',placeholder:'Monto disponible en dólares',showWhen:{field:'hasEmergencyFund',values:['yes','partial']}},
   {id:'emergencyFundTargetMonths',label:'¿Cuántos meses de gastos esenciales quisieras cubrir?',type:'select',options:[['1','1 mes'],['3','3 meses'],['6','6 meses'],['9','9 meses'],['12','12 meses'],['unknown','No lo sé']]},
-  {id:'emergencyFundAvailable',label:'¿Ese dinero está disponible de inmediato?',type:'select',options:[['yes','Sí, puedo usarlo si ocurre una emergencia'],['partial','Solo una parte'],['no','No, está comprometido o no puedo retirarlo'],['unknown','No lo sé']]}
+  {id:'emergencyFundAvailable',label:'¿Ese dinero está disponible de inmediato?',type:'select',options:[['yes','Sí, puedo usarlo si ocurre una emergencia'],['partial','Solo una parte'],['no','No, está comprometido o no puedo retirarlo'],['unknown','No lo sé']],showWhen:{field:'hasEmergencyFund',values:['yes','partial']}}
  ]},
- {title:'Dinero disponible y compromisos',description:'Tener activos no siempre significa tener efectivo disponible. Queremos distinguir el dinero líquido del comprometido.',fields:[
-  {id:'externalCash',label:'¿Cuánto dinero disponible tienes fuera de la aplicación?',type:'number',placeholder:'Efectivo o saldo bancario libre'},
-  {id:'committedMoney',label:'¿Cuánto de tu dinero actual ya está comprometido para pagos u objetivos?',type:'number',placeholder:'Monto comprometido en dólares'},
-  {id:'availableCash',label:'Después de cubrir esos compromisos, ¿cuánto consideras realmente disponible?',type:'number',placeholder:'Monto libre aproximado'},
-  {id:'goalExternalSavings',label:'¿Cuánto tienes reservado fuera de la aplicación para tu meta principal?',type:'number',placeholder:'Monto ya ahorrado para esa meta'}
+ {title:'Dinero disponible y compromisos',description:'Solo registra dinero externo si realmente tienes fondos fuera de la aplicación que quieras considerar en tu planificación.',fields:[
+  {id:'hasExternalCash',label:'¿Tienes dinero disponible fuera de esta aplicación que quieras considerar?',type:'select',options:[['no','No'],['yes','Sí']]},
+  {id:'externalCash',label:'¿Cuánto dinero disponible tienes fuera de la aplicación?',type:'number',placeholder:'Efectivo o saldo bancario libre',showWhen:{field:'hasExternalCash',values:['yes']}},
+  {id:'committedMoney',label:'¿Cuánto de ese dinero ya está comprometido para pagos u objetivos?',type:'number',placeholder:'Monto comprometido en dólares',showWhen:{field:'hasExternalCash',values:['yes']}},
+  {id:'availableCash',label:'Después de cubrir esos compromisos, ¿cuánto consideras realmente disponible?',type:'number',placeholder:'Monto libre aproximado',showWhen:{field:'hasExternalCash',values:['yes']}},
+  {id:'goalExternalSavings',label:'¿Cuánto tienes reservado fuera de la aplicación para tu meta principal?',type:'number',placeholder:'Monto ya ahorrado para esa meta',showWhen:{field:'hasExternalCash',values:['yes']}}
  ]},
  {title:'Hábitos financieros',description:'Estas respuestas nos ayudan a adaptar las recomendaciones a tu manera real de administrar el dinero.',fields:[
   {id:'spendingControl',label:'¿Qué tan fácil te resulta controlar tus gastos?',type:'select',options:[['easy','Fácil, suelo respetar mis límites'],['medium','A veces me cuesta'],['hard','Me cuesta bastante'],['unknown','No lo he identificado']]},
@@ -996,12 +991,27 @@ function coachSeedAnswers(){
  if(suggestedGoal&&suggestedGoal.coachDeadline)seed.goalDeadline=String(suggestedGoal.coachDeadline);
  if(suggestedGoal&&suggestedGoal.coachType)seed.goalType=String(suggestedGoal.coachType);
  if(debtStatus)seed.debtStatus=debtStatus;
+ if(['yes','no','partial','unknown'].includes(p.hasEmergencyFund))seed.hasEmergencyFund=p.hasEmergencyFund;
+ if(p.emergencyFundBalance!==undefined&&p.emergencyFundBalance!==null)seed.emergencyFundBalance=String(p.emergencyFundBalance);
+ if(Number((S.profile.coachDiagnosisAnswers||{}).externalCash)>0)seed.hasExternalCash='yes';
  if(liabs.length)seed.debtTotalBalance=String(coachMoneyTotal(liabs,'amount'));
  if(liabs.length&&knownPayments)seed.debtMonthlyPayment=String(coachMoneyTotal(liabs,'monthlyPayment'));
  if(liabs.length)seed.debtPaymentStatus=overdue;
  return seed;
 }
+function coachFieldVisible(field){
+ if(field.profileFallback&&['yes','no','partial','unknown'].includes(S.profile&&S.profile.hasEmergencyFund))return false;
+ if(!field.showWhen)return true;
+ return field.showWhen.values.includes(String(coachQAnswers[field.showWhen.field]||''));
+}
+function coachNormalizeConditionalAnswers(){
+ if(coachQAnswers.debtStatus!=='known')['debtTotalBalance','debtMonthlyPayment','debtPaymentStatus'].forEach(id=>{coachQAnswers[id]='';delete coachQMeta[id]});
+ const fund=coachQAnswers.hasEmergencyFund||(S.profile&&S.profile.hasEmergencyFund);
+ if(!['yes','partial'].includes(fund))['emergencyFundBalance','emergencyFundAvailable'].forEach(id=>{coachQAnswers[id]='';delete coachQMeta[id]});
+ if(coachQAnswers.hasExternalCash!=='yes')['externalCash','committedMoney','availableCash','goalExternalSavings'].forEach(id=>{coachQAnswers[id]='';delete coachQMeta[id]});
+}
 function coachFieldHtml(field){
+ if(!coachFieldVisible(field))return '';
  const value=coachQAnswers[field.id]??'';
  let control='';
  if(field.type==='select'){const options=field.id==='primaryGoalId'?S.goals.map(g=>[String(g.id),String(g.title||'Meta')]):(field.options||[]);control='<select id="coachQ_'+field.id+'"><option value="">No lo sé / Prefiero dejarlo sin responder</option>'+(options).map(o=>'<option value="'+esc(o[0])+'" '+(String(value)===String(o[0])?'selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';}
@@ -1028,6 +1038,7 @@ function coachCaptureBlock(){
    :'user_declared';
   coachQMeta[f.id]={source,updatedAt:new Date().toISOString()};
  });
+ coachNormalizeConditionalAnswers();
 }
 function coachSaveDraft(){
  const before=snapshotState();
@@ -1042,6 +1053,7 @@ function coachRenderQuestionnaire(){
  $('coachQIntro').textContent=block.description;
  $('coachQProgress').style.width=((coachQIndex+1)/COACH_QUESTION_BLOCKS.length*100)+'%';
  $('coachQFields').innerHTML=block.fields.map(coachFieldHtml).join('');
+ $('coachQFields').onchange=()=>{coachCaptureBlock();coachNormalizeConditionalAnswers();coachRenderQuestionnaire()};
  $('coachQPrev').hidden=coachQIndex===0;
  $('coachQNext').textContent=coachQIndex===COACH_QUESTION_BLOCKS.length-1?'Finalizar diagnóstico':'Continuar';
 }
@@ -1117,6 +1129,8 @@ $('coachQNext').onclick=()=>{
  const before=snapshotState();
  if(Array.isArray(S.liabs)&&S.liabs.length&&coachQAnswers.debtStatus==='none')return alert('Tienes deudas registradas en Activos y pasivos. Revisa esos registros antes de declarar que no tienes deudas.');
  S.profile.coachDiagnosisAnswers=Object.assign({},coachQAnswers);
+ if(['yes','no','partial','unknown'].includes(coachQAnswers.hasEmergencyFund)&&!['yes','no','partial','unknown'].includes(S.profile.hasEmergencyFund))S.profile.hasEmergencyFund=coachQAnswers.hasEmergencyFund;
+ if(coachQAnswers.emergencyFundBalance!==undefined&&coachQAnswers.emergencyFundBalance!=='')S.profile.emergencyFundBalance=Number(coachQAnswers.emergencyFundBalance)||0;
  S.profile.coachDiagnosisMeta=Object.assign({},coachQMeta);
  delete S.profile.coachDiagnosisDraftMeta;
  if(['semanal','mensual','irregular'].includes(coachQAnswers.incomeFrequency))S.profile.incomeFrequency=coachQAnswers.incomeFrequency;
