@@ -27,7 +27,7 @@ for (const field of ['externalCash', 'committedMoney', 'availableCash', 'goalExt
     field + ' solo debe abrirse cuando la persona declara que tiene dinero externo.');
 }
 
-assert.match(html, /id="obHasEmergencyFund"/,
+assert.match(html, /name="obHasEmergencyFund"/,
   'El alta inicial del perfil debe seguir preguntando por el fondo de emergencia.');
 assert.match(html, /id="pfEmergencyStatus"/,
   'El perfil debe permitir actualizar la situación del fondo de emergencia.');
