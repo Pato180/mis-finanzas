@@ -61,6 +61,43 @@ assert.equal(monthly.canRecommendMethod, true);
 assert.equal(monthly.canEstimateSavingsCapacity, true);
 assert.equal(monthly.capacity.monthlyIncome, 1225);
 
+// Varias fuentes de ingreso dentro de un mismo mes se suman antes de promediar
+// los meses observados; la cantidad de transacciones no debe reducir el ingreso estimado.
+const multipleMonthlySources = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  debtStatus: 'none',
+  transactions: [
+    { type: 'income', amount: 1200, date: '2026-11-22' },
+    { type: 'income', amount: 800, date: '2026-12-10' },
+    { type: 'income', amount: 200, date: '2026-12-21' },
+    { type: 'expense', amount: 40, category: 'Alimentación', date: '2026-11-22' },
+    { type: 'expense', amount: 20, category: 'Transporte', date: '2026-11-29' },
+    { type: 'expense', amount: 35, category: 'Alimentación', date: '2026-12-02' },
+    { type: 'expense', amount: 15, category: 'Transporte', date: '2026-12-09' },
+    { type: 'expense', amount: 50, category: 'Vivienda', date: '2026-12-21' }
+  ],
+  recurring: [],
+  goals: [],
+  liabilities: [],
+  assets: []
+});
+assert.equal(multipleMonthlySources.dimensions.income.status, 'sufficient');
+assert.equal(multipleMonthlySources.capacity.monthlyIncome, 1100,
+  'Debe promediar $1.200 en noviembre y $1.000 en diciembre, no promediar las tres transacciones.');
+
+const sameMonthOnly = diagnostics.analyze({
+  today,
+  incomeFrequency: 'mensual',
+  debtStatus: 'none',
+  transactions: [
+    { type: 'income', amount: 800, date: '2026-12-10' },
+    { type: 'income', amount: 200, date: '2026-12-21' }
+  ]
+});
+assert.equal(sameMonthOnly.dimensions.income.status, 'partial',
+  'Dos fuentes en el mismo mes no sustituyen evidencia de dos períodos mensuales.');
+
 const irregular = diagnostics.analyze({
   today,
   incomeFrequency: 'irregular',

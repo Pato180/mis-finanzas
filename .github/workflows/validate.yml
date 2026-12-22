@@ -24,4 +24,11 @@ jobs:
         with:
           node-version: 24
       - name: Validate project files
-        run: node scripts/validate.js && node scripts/financial-tests.js && node scripts/coach-diagnostics-tests.js && node scripts/coach-recommendations-tests.js
+        run: >-
+          node scripts/validate.js &&
+          node scripts/financial-tests.js &&
+          node scripts/recurrence-tests.js &&
+          node scripts/savings-methods-tests.js &&
+          node scripts/coach-diagnostics-tests.js &&
+          node scripts/coach-recommendations-tests.js &&
+          node scripts/coach-questionnaire-tests.js
