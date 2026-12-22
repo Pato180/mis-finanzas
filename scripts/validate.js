@@ -277,6 +277,13 @@ if (coachDiagnosticsTests.status !== 0) {
   console.log(coachDiagnosticsTests.stdout.trim());
 }
 
+const recurrenceTests = spawnSync(process.execPath, [path.join(__dirname, 'recurrence-tests.js')], { encoding: 'utf8' });
+if (recurrenceTests.status !== 0) {
+  fail(`Fallaron las pruebas de egresos programados:\\n${recurrenceTests.stderr || recurrenceTests.stdout}`);
+} else {
+  console.log(recurrenceTests.stdout.trim());
+}
+
 const swCheck = spawnSync(process.execPath, ['--check', swPath], { encoding: 'utf8' });
 if (swCheck.status !== 0) {
   fail(`Error de sintaxis en sw.js:\n${swCheck.stderr || swCheck.stdout}`);

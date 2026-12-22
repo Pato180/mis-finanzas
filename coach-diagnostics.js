@@ -155,10 +155,11 @@
     const coreEnough = incomeEnough && expenseEnough;
 
     // Existing liabilities always take precedence over a contradictory "no debts" declaration.
+    const declaredDebtStatus = profileAnswers.debtStatus || data.debtStatus;
     let debtAssessment;
-    if (liabilities.length) debtAssessment = data.debtStatus === 'known' ? 'known' : 'incomplete';
-    else if (data.debtStatus === 'none') debtAssessment = 'none';
-    else if (data.debtStatus === 'known') debtAssessment = 'known';
+    if (liabilities.length) debtAssessment = declaredDebtStatus === 'known' ? 'known' : 'incomplete';
+    else if (declaredDebtStatus === 'none') debtAssessment = 'none';
+    else if (declaredDebtStatus === 'known') debtAssessment = 'known';
     else debtAssessment = 'unknown';
 
     const debtDeclarationKnown = debtAssessment === 'none' ||
@@ -240,11 +241,15 @@
     const planningMonthlyExpenses = declaredEssentialExpenses === null
       ? actualExpensesLast30Days
       : Math.max(actualExpensesLast30Days, declaredEssentialExpenses);
-    const upcomingExpenseAmount = answerNumber('upcomingExpenseAmount');
-    const upcomingExpenseDate = validDate(profileAnswers.upcomingExpenseDate) ? profileAnswers.upcomingExpenseDate : null;
-    const upcomingExpenseReserve = upcomingExpenseAmount !== null && upcomingExpenseDate &&
-      upcomingExpenseDate >= now && upcomingExpenseDate <= addDays(now, 30)
-      ? upcomingExpenseAmount : 0;
+    // Solo los egresos programados de tipo "una vez" se reservan como compromisos próximos.
+    // Las reglas recurrentes se gestionan en el flujo normal de gastos fijos.
+    const upcomingOneTimeExpenses = recurringExpense.filter(rule =>
+      rule.frequency === 'once' && validDate(rule.start) && rule.start >= now &&
+      rule.start <= addDays(now, 30) && !rule.last &&
+      !tx.some(item => String(item.rid || '') === String(rule.id) && item.date === rule.start)
+    );
+    const upcomingExpenseReserve = round(upcomingOneTimeExpenses.reduce((total, rule) =>
+      total + finiteAmount(rule.amount), 0));
     const emergencyFundBalance = answerNumber('emergencyFundBalance');
     const emergencyTargetMonths = Number(profileAnswers.emergencyFundTargetMonths) > 0
       ? Number(profileAnswers.emergencyFundTargetMonths) : null;
@@ -336,9 +341,12 @@
         declaredEssentialMonthly: declaredEssentialExpenses,
         planningMonthlyAmount: planningMonthlyExpenses,
         upcomingExpense: {
-          description: String(profileAnswers.upcomingExpenseDescription || ''),
-          amount: upcomingExpenseAmount,
-          date: upcomingExpenseDate,
+          scheduledCount: upcomingOneTimeExpenses.length,
+          scheduledItems: upcomingOneTimeExpenses.map(rule => ({
+            description: String(rule.description || 'Egreso programado'),
+            amount: round(finiteAmount(rule.amount)),
+            date: rule.start
+          })),
           reserveWithin30Days: upcomingExpenseReserve
         },
         categories
@@ -379,7 +387,7 @@
         externalSavingsDeclared: answerNumber('goalExternalSavings')
       },
       emergencyFund: {
-        status: String(profileAnswers.hasEmergencyFund || 'unknown'),
+        status: String(profileAnswers.hasEmergencyFund || data.hasEmergencyFund || 'unknown'),
         balance: emergencyFundBalance,
         targetMonths: emergencyTargetMonths,
         coverageMonths: emergencyCoverageMonths,
@@ -389,9 +397,9 @@
         note: 'El fondo de emergencia declarado se mantiene separado de las metas y de los activos registrados.'
       },
       liquidity: {
-        externalCash: answerNumber('externalCash'),
-        committedMoney: answerNumber('committedMoney'),
-        availableCash: answerNumber('availableCash'),
+        externalCash: profileAnswers.hasExternalCash === 'no' ? null : answerNumber('externalCash'),
+        committedMoney: profileAnswers.hasExternalCash === 'no' ? null : answerNumber('committedMoney'),
+        availableCash: profileAnswers.hasExternalCash === 'no' ? null : answerNumber('availableCash'),
         illiquidAssets: String(profileAnswers.illiquidAssetsValue || 'unknown'),
         registeredAssetValue,
         note: 'El efectivo externo y los bienes declarados no se suman al saldo de la aplicación ni a la capacidad mensual observada.'
@@ -496,7 +504,7 @@
         'Los activos declarados no se consideran dinero líquido disponible.',
         'El efectivo externo declarado no se suma al saldo de la aplicación.',
         'Los gastos esenciales declarados se usan como piso conservador cuando superan los gastos observados.',
-        'Los gastos extraordinarios solo se reservan si tienen fecha y vencen dentro de los próximos 30 días.',
+        'Los egresos programados de una sola vez se reservan si vencen dentro de los próximos 30 días.',
         'La capacidad estimada es orientativa y no modifica ni guarda movimientos, perfiles, metas, activos u obligaciones.'
       ],
       counts: {
