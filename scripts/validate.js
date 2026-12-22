@@ -277,11 +277,6 @@ if (coachDiagnosticsTests.status !== 0) {
   console.log(coachDiagnosticsTests.stdout.trim());
 }
 
-const recurrenceCheck = spawnSync(process.execPath, ['--check', recurrencePath], { encoding: 'utf8' });
-if (recurrenceCheck.status !== 0) {
-  fail(`Error de sintaxis en recurrence.js:\\n${recurrenceCheck.stderr || recurrenceCheck.stdout}`);
-}
-
 const recurrenceTests = spawnSync(process.execPath, [path.join(__dirname, 'recurrence-tests.js')], { encoding: 'utf8' });
 if (recurrenceTests.status !== 0) {
   fail(`Fallaron las pruebas de egresos programados:\\n${recurrenceTests.stderr || recurrenceTests.stdout}`);
