@@ -218,6 +218,38 @@ const invalidDebtDate = diagnostics.analyze({
 });
 assert.equal(invalidDebtDate.dimensions.debts.detailsComplete, false);
 
+
+const debtNoneFromDiagnosis = diagnostics.analyze({
+  ...weeklyData,
+  debtStatus: undefined,
+  profileAnswers: { debtStatus: 'none' }
+});
+assert.equal(debtNoneFromDiagnosis.dimensions.debts.status, 'sufficient');
+assert.equal(debtNoneFromDiagnosis.capacity.monthlyDebtPayments, 0);
+assert.equal(debtNoneFromDiagnosis.canEstimateSavingsCapacity, true, 'Una declaración explícita de no tener deudas no debe exigir cuotas ni pasivos.');
+
+const noExternalCash = diagnostics.analyze({
+  ...weeklyData,
+  profileAnswers: { hasExternalCash: 'no', externalCash: '500', committedMoney: '200', availableCash: '300' }
+});
+assert.equal(noExternalCash.dimensions.liquidity.externalCash, null);
+assert.equal(noExternalCash.dimensions.liquidity.committedMoney, null);
+assert.equal(noExternalCash.dimensions.liquidity.availableCash, null);
+
+const scheduledOneTimeExpense = diagnostics.analyze({
+  ...weeklyData,
+  recurring: [{ id: 'once-1', type: 'expense', amount: 125, description: 'Matrícula', frequency: 'once', start: '2026-12-28', last: null }]
+});
+assert.equal(scheduledOneTimeExpense.capacity.upcomingExpenseReserve, 125);
+assert.equal(scheduledOneTimeExpense.dimensions.expenses.upcomingExpense.scheduledCount, 1);
+assert.equal(scheduledOneTimeExpense.dimensions.expenses.upcomingExpense.scheduledItems[0].description, 'Matrícula');
+
+const scheduledExpenseOutsideWindow = diagnostics.analyze({
+  ...weeklyData,
+  recurring: [{ id: 'once-2', type: 'expense', amount: 125, description: 'Matrícula', frequency: 'once', start: '2027-02-01', last: null }]
+});
+assert.equal(scheduledExpenseOutsideWindow.capacity.upcomingExpenseReserve, 0);
+
 const original = JSON.stringify(weeklyData);
 diagnostics.analyze(weeklyData);
 assert.equal(JSON.stringify(weeklyData), original, 'El diagnóstico no debe modificar los datos de entrada.');
@@ -257,8 +289,8 @@ assert.equal(personalized.dimensions.income.stability, 'variable');
 assert.equal(personalized.capacity.minimumMonthlyIncome, 346.67);
 assert.equal(personalized.capacity.monthlyIncome, 346.67, 'Los ingresos variables deben planificarse con el mínimo declarado cuando es más conservador.');
 assert.equal(personalized.capacity.monthlyExpenses, 200, 'Los gastos esenciales declarados funcionan como piso conservador.');
-assert.equal(personalized.capacity.upcomingExpenseReserve, 100, 'Un gasto extraordinario fechado dentro de 30 días debe reservarse.');
-assert.equal(personalized.capacity.estimatedMonthlySavingsCapacity, 21.67);
+assert.equal(personalized.capacity.upcomingExpenseReserve, 0, 'Los datos antiguos de gastos extraordinarios del cuestionario ya no deben generar reservas.');
+assert.equal(personalized.capacity.estimatedMonthlySavingsCapacity, 121.67, 'La capacidad ya no debe descontar un gasto extraordinario que no está registrado como egreso programado.');
 assert.equal(personalized.dimensions.goals.details[0].isPrimary, true);
 assert.equal(personalized.dimensions.goals.details[0].priority, 'high');
 assert.equal(personalized.dimensions.goals.details[0].deadline, '2027-01-21');
