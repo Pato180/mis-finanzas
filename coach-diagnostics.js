@@ -155,7 +155,7 @@
     const coreEnough = incomeEnough && expenseEnough;
 
     // Existing liabilities always take precedence over a contradictory "no debts" declaration.
-    const declaredDebtStatus = data.debtStatus || profileAnswers.debtStatus;
+    const declaredDebtStatus = profileAnswers.debtStatus || data.debtStatus;
     let debtAssessment;
     if (liabilities.length) debtAssessment = declaredDebtStatus === 'known' ? 'known' : 'incomplete';
     else if (declaredDebtStatus === 'none') debtAssessment = 'none';
