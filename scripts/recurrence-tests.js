@@ -42,6 +42,9 @@ assert.equal(edit.error, undefined);
 assert.equal(edit.frequency, 'once');
 assert.equal(edit.start, '2027-01-10');
 
+const convertFutureToOnce = recurrence.buildRecurringEdit({ ...rule, frequency: 'monthly' }, 'Matrícula', 130, 'once', '2026-12-28', 'monthly', '2026-12-28', '2026-12-21', ymd);
+assert.equal(convertFutureToOnce.start, '2026-12-28', 'Al convertir una regla futura en un pago único debe conservarse la fecha futura seleccionada.');
+
 const rescheduleState = { rec: [{ ...rule }], tx: [] };
 const previous = { id: 'tx-1', rid: 'once-1', date: '2026-12-28', fixed: true };
 recurrence.rescheduleRecurring(rescheduleState, previous, '2026-12-30', ymd);
