@@ -212,7 +212,7 @@
     if (typeof start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(start) || formatDate(new Date(start + 'T00:00:00')) !== start) {
       return { error: 'Selecciona una fecha válida.' };
     }
-    if (frequency !== originalFrequency && start === originalStart) start = today;
+    if (frequency !== originalFrequency && start === originalStart && start < today) start = today;
     return { description, amount, frequency, start };
   }
 
