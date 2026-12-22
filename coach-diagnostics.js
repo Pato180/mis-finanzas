@@ -138,12 +138,18 @@
       x.type === 'income' && x.date >= incomeStart && x.date <= now
     );
     const incomeCoverageDays = evidenceSpan(incomeEvidenceTransactions);
+    const incomeObservedMonths = new Set(incomeEvidenceTransactions.map(item => item.date.slice(0, 7)));
     const incomeRecentDays = daysSinceLatest(incomeEvidenceTransactions, now);
     const incomeFreshnessLimit = declared === 'semanal' ? 14 : declared === 'mensual' ? 45 : 60;
     const recurringIncome = recurring.filter(x => x.type === 'income');
     const recurringExpense = recurring.filter(x => x.type === 'expense');
+    // Para ingresos mensuales, la evidencia debe cubrir al menos dos meses distintos.
+    // Varias fuentes o pagos dentro del mismo mes se suman; no deben confundirse con meses independientes.
+    const incomeSpanEnough = declared === 'mensual'
+      ? incomeObservedMonths.size >= 2
+      : incomeCoverageDays >= incomeRequiredSpan;
     const incomeEnough = incomeEvidenceTransactions.length >= incomeRequiredCount &&
-      incomeCoverageDays >= incomeRequiredSpan && incomeRecentDays <= incomeFreshnessLimit;
+      incomeSpanEnough && incomeRecentDays <= incomeFreshnessLimit;
 
     const expenseStart = addDays(now, -29);
     const expenses = tx.filter(x => x.type === 'expense' && x.date >= expenseStart && x.date <= now);
@@ -217,8 +223,15 @@
     const actualExpensesLast30Days = sum(expenses, () => true);
     const actualSavingsLast30Days = sum(savings, () => true);
     const incomeInObservationWindow = sum(incomeEvidenceTransactions, () => true);
+    const monthlyIncomeTotals = Object.create(null);
+    incomeEvidenceTransactions.forEach(item => {
+      const month = item.date.slice(0, 7);
+      monthlyIncomeTotals[month] = (monthlyIncomeTotals[month] || 0) + finiteAmount(item.amount);
+    });
+    const observedMonthlyIncomeTotals = Object.values(monthlyIncomeTotals);
     const estimatedMonthlyIncome = declared === 'mensual'
-      ? round(incomeInObservationWindow / Math.max(1, incomeEvidenceTransactions.length))
+      ? round(observedMonthlyIncomeTotals.reduce((total, amount) => total + amount, 0) /
+        Math.max(1, observedMonthlyIncomeTotals.length))
       : declared === 'semanal'
         ? round(actualIncomeLast30Days)
         : round(incomeInObservationWindow / 3);
