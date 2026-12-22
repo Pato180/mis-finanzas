@@ -29,6 +29,12 @@
     if (!rule || !field) return;
 
     const oldDate = previous.date;
+    if (rule.frequency === 'once') {
+      rule.start = nextDate;
+      rule.last = null;
+      previous.date = nextDate;
+      return;
+    }
     const old = new Date(oldDate + 'T00:00:00');
     const next = new Date(nextDate + 'T00:00:00');
     const isSalary = rid === 'salary';
@@ -73,6 +79,25 @@
 
     S.rec.forEach(rule => {
       if (rule.id === 'salary' || !rule.start) return;
+      if (rule.frequency === 'once') {
+        if (rule.last || rule.start > today || S.tx.some(item => String(item.rid) === String(rule.id))) return;
+        const dateString = rule.start;
+        rule.last = dateString;
+        count++;
+        const transaction = {
+          id: Date.now() + 'r' + rule.id + dateString,
+          type: rule.type,
+          amount: rule.amount,
+          description: rule.description,
+          ...(rule.category ? { category: rule.category, sub: rule.sub || '' } : catFor(rule.type, rule.description)),
+          date: dateString,
+          fixed: true,
+          rid: rule.id
+        };
+        if (rule.reason) transaction.reason = rule.reason;
+        S.tx.push(transaction);
+        return;
+      }
       const year = +rule.start.slice(0, 4);
       const month = +rule.start.slice(5, 7) - 1;
       const day = +rule.start.slice(8);
@@ -148,6 +173,10 @@
       }
 
       if (typeof rule.start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(rule.start)) return;
+      if (rule.frequency === 'once') {
+        if (!rule.last) push(rule, rule.start);
+        return;
+      }
       if (rule.frequency === 'weekly') {
         const anchor = new Date(rule.start + 'T00:00:00');
         const elapsed = Math.floor((startDate - anchor) / 86400000);
@@ -179,7 +208,7 @@
     description = String(description || '').trim();
     amount = Number(amount);
     if (!description || !Number.isFinite(amount) || amount <= 0) return { error: 'Revisa la descripción y el monto.' };
-    if (!['monthly', 'weekly'].includes(frequency)) return { error: 'Selecciona una periodicidad válida.' };
+    if (!['once', 'monthly', 'weekly'].includes(frequency)) return { error: 'Selecciona una periodicidad válida.' };
     if (typeof start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(start) || formatDate(new Date(start + 'T00:00:00')) !== start) {
       return { error: 'Selecciona una fecha válida.' };
     }
